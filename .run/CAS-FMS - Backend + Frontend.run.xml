@@ -1,0 +1,7 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="CAS-FMS - Backend + Frontend" type="CompoundRunConfigurationType">
+    <toRun name="Backend - Spring Boot" type="MavenRunConfiguration" />
+    <toRun name="Frontend - Dev sunucusu" type="js.build_tools.npm" />
+    <method v="2" />
+  </configuration>
+</component>

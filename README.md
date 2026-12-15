@@ -44,6 +44,22 @@ cd ..\backend
 | http://localhost:8080/swagger-ui/index.html | Swagger UI (API dokümantasyonu) |
 | http://localhost:8080/api/health | Sağlık kontrolü |
 
+## IntelliJ IDEA ile Çalıştırma
+
+Hazır çalıştırma yapılandırmaları `.run/` klasöründedir; IntelliJ projeyi açınca sağ üstteki Run menüsünde görünür. Backend yapılandırmaları JDK olarak IntelliJ'de **"21"** adıyla kayıtlı SDK'yı kullanır.
+
+| Yapılandırma | Ne yapar |
+|---|---|
+| **CAS-FMS - Backend + Frontend** | İkisini birlikte başlatır (geliştirme için önerilen) |
+| Backend - Spring Boot | `mvn spring-boot:run` → http://localhost:8080 |
+| Frontend - Dev sunucusu | `npm run dev` → http://localhost:5173 |
+| Frontend - npm install | Bağımlılıkları kurar (ilk seferde) |
+| Frontend - Build | `npm run build` → çıktı Spring Boot `static/` klasörüne |
+| Backend - Unit testler | `mvn test` |
+| Backend - Tüm testler (verify) | `mvn verify` (unit + integration, PostgreSQL gerekir) |
+
+PostgreSQL container'ı `restart: unless-stopped` ile tanımlıdır: bir kez `docker compose up -d` çalıştırıldıktan sonra Docker Desktop her açıldığında kendiliğinden başlar.
+
 ## Geliştirme Modu
 
 Backend çalışırken (`.\mvnw.cmd spring-boot:run`), ayrı bir terminalde:
