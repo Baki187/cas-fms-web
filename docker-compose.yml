@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: casfms-postgres
+    environment:
+      POSTGRES_DB: casfms
+      POSTGRES_USER: casfms
+      POSTGRES_PASSWORD: casfms
+    ports:
+      - "5433:5432"   # host 5433 -> container 5432 (yerel Postgres 5432 ile çakışmasın)
+    volumes:
+      - casfms-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U casfms -d casfms"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  casfms-pgdata:

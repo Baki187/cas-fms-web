@@ -1,0 +1,1 @@
+-- V1: Başlangıç (baseline) migration'ı. Bilerek boş bırakıldı; tablolar Faz 1'de V2 ve sonrasında eklenecek.
