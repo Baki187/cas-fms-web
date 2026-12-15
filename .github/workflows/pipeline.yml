@@ -1,0 +1,74 @@
+name: CAS-FMS Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Not: Sonraki fazlarda bu tek job; unit → integration → E2E → AI Agent → deploy
+# aşamalarına (needs: ile birbirine bağlı ayrı job'lara) bölünecek.
+jobs:
+  build-and-test:
+    name: Derleme ve testler
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: casfms
+          POSTGRES_USER: casfms
+          POSTGRES_PASSWORD: casfms
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U casfms -d casfms"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DB_URL: jdbc:postgresql://localhost:5432/casfms
+      DB_USERNAME: casfms
+      DB_PASSWORD: casfms
+
+    steps:
+      - name: Kodu çek
+        uses: actions/checkout@v7
+
+      - name: Java 21 kurulumu
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Node 20 kurulumu
+        uses: actions/setup-node@v7
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Frontend derleme
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Unit + Integration testler
+        working-directory: backend
+        run: |
+          chmod +x mvnw
+          ./mvnw -B verify
+
+      - name: Test raporlarını yükle
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-raporlari
+          path: |
+            backend/target/surefire-reports/
+            backend/target/failsafe-reports/
+          if-no-files-found: warn

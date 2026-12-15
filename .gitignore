@@ -28,3 +28,6 @@ dist/
 .env
 .vscode/
 *.log
+
+# Vite build çıktısı (npm run build üretir)
+backend/src/main/resources/static/

@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+/*
+ * CAS-FMS teması: askeri, sade, yüksek kontrastlı. Gereksiz animasyon yok.
+ * Kullanım: bg-bg, bg-panel, border-line, text-fg, text-muted, text-accent, text-warn, text-danger, font-mono
+ */
+@theme {
+  --color-bg: #0b0d0c;        /* sayfa arka planı: siyaha yakın koyu gri */
+  --color-panel: #151917;     /* panel arka planı: biraz daha açık */
+  --color-line: #2a302c;      /* kenarlıklar */
+  --color-fg: #e6ece8;        /* ana metin */
+  --color-muted: #8a948e;     /* ikincil metin */
+  --color-accent: #39ff14;    /* ana vurgu: fosforlu yeşil */
+  --color-warn: #ffb000;      /* uyarı: amber */
+  --color-danger: #ff3b30;    /* hata / UYGUN DEĞİL: kırmızı */
+
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-bg);
+  color: var(--color-fg);
+  font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+}
