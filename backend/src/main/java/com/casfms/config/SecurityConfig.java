@@ -2,37 +2,60 @@ package com.casfms.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpStatus;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
- * Geçici güvenlik ayarı. Giriş sistemi (sicil no + parola, 3 rol, session) Faz 1'de yazılacak.
+ * Güvenlik ayarları: oturum (session) tabanlı giriş, 3 rol, CSRF açık (REQ-AUTH-01..04).
  *
- * - /login artık React'in sayfasıdır: Spring'in varsayılan form login'i ve httpBasic kapalıdır.
- * - Statik dosyalar ve SPA yolları herkese açıktır; veri yalnızca /api üzerinden gelir.
- * - /api/health, Swagger ve api-docs açıktır; diğer /api/** istekleri oturum yoksa 401 döner
- *   (HTML'e yönlendirme yapılmaz).
+ * - /login React'in sayfasıdır: Spring'in form login'i ve httpBasic kapalı; giriş POST /api/auth/login ile yapılır.
+ * - Statik dosyalar ve SPA yolları herkese açık; veri yalnızca /api üzerinden gelir.
+ * - Oturumsuz /api isteği → 401 JSON, yetkisiz rol → 403 JSON.
+ * - CSRF: SPA yaklaşımı (XSRF-TOKEN çerezi → X-XSRF-TOKEN başlığı). /api/auth/login muaf.
  */
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectMapper objectMapper) throws Exception {
+        JsonSecurityErrorHandler errorHandler = new JsonSecurityErrorHandler(objectMapper);
+
         http
             .formLogin(AbstractHttpConfigurer::disable)
             .httpBasic(AbstractHttpConfigurer::disable)
+            .logout(AbstractHttpConfigurer::disable) // çıkış AuthController'da: POST /api/auth/logout
+            .csrf(csrf -> csrf
+                .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                .csrfTokenRequestHandler(new SpaCsrfTokenRequestHandler())
+                .ignoringRequestMatchers("/api/auth/login"))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/health", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                .requestMatchers("/api/auth/login", "/api/health").permitAll()
+                .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                .requestMatchers("/api/planner/**").hasRole("PLANNER")
+                .requestMatchers("/api/pilot/**").hasRole("PILOT")
                 .requestMatchers("/api/**").authenticated()
-                // Statik dosyalar (/, /index.html, /assets/**, favicon) ve SPA yolları (/login, /missions/5 ...)
+                // Statik dosyalar (/, /index.html, /assets/**, favicon) ve SPA yolları (/login, /admin ...)
                 .anyRequest().permitAll())
             .exceptionHandling(ex -> ex
-                .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)));
+                .authenticationEntryPoint(errorHandler)
+                .accessDeniedHandler(errorHandler));
         return http.build();
+    }
+
+    /** Parolalar BCrypt ile hash'lenir (REQ-AUTH-04). */
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
     }
 }
