@@ -11,4 +11,6 @@ public interface MissionRepository extends JpaRepository<Mission, Long> {
     List<Mission> findByPilotId(Long pilotId);
 
     List<Mission> findByPlannerId(Long plannerId);
+
+    boolean existsByAircraftId(Long aircraftId);
 }

@@ -33,7 +33,7 @@ public class AuditLog {
     @JoinColumn(name = "actor_id", nullable = false)
     private User actor;
 
-    /** Örn. ROLE_CHANGE, SUSPEND, ACTIVATE. */
+    /** ROLE_CHANGED, USER_SUSPENDED veya USER_ACTIVATED. */
     @Column(name = "action", nullable = false, length = 50)
     private String action;
 

@@ -118,7 +118,7 @@ class AuthIT {
     void invalidServiceNumberReturns400() throws Exception {
         login("12a", PASSWORD)
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.errors.serviceNumber").value("Sicil numarası 6–10 haneli rakamlardan oluşmalıdır"));
+            .andExpect(jsonPath("$.fieldErrors.serviceNumber").value("Sicil numarası 6–10 haneli rakamlardan oluşmalıdır"));
     }
 
     @Test

@@ -2,16 +2,13 @@ package com.casfms.dto;
 
 import java.util.Map;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
-
 /**
- * Tüm API hatalarının ortak biçimi: {"message": "..."}.
- * Validasyon hatalarında ayrıca alan bazlı mesajlar: {"message": "...", "errors": {"alan": "mesaj"}}.
+ * Tüm API hatalarının ortak biçimi: {"status": 409, "message": "...", "fieldErrors": {"alan": "mesaj"}}.
+ * fieldErrors yalnızca alan bazlı hatalarda doludur; diğerlerinde boş nesnedir.
  */
-@JsonInclude(JsonInclude.Include.NON_EMPTY)
-public record ErrorResponse(String message, Map<String, String> errors) {
+public record ErrorResponse(int status, String message, Map<String, String> fieldErrors) {
 
-    public ErrorResponse(String message) {
-        this(message, Map.of());
+    public ErrorResponse(int status, String message) {
+        this(status, message, Map.of());
     }
 }

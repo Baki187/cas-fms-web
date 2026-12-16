@@ -47,6 +47,6 @@ class JsonSecurityErrorHandler implements AuthenticationEntryPoint, AccessDenied
         response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
-        objectMapper.writeValue(response.getWriter(), new ErrorResponse(message));
+        objectMapper.writeValue(response.getWriter(), new ErrorResponse(status.value(), message));
     }
 }

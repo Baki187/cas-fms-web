@@ -1,15 +1,14 @@
 package com.casfms.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 
-/**
- * Giriş isteği (REQ-AUTH-01).
- * Pattern boş metni kabul eder ki boş sicil no için yalnızca "zorunludur" mesajı dönsün.
- */
+/** Giriş isteği (REQ-AUTH-01). */
 public record LoginRequest(
-    @NotBlank(message = "Sicil numarası zorunludur")
-    @Pattern(regexp = "(\\d{6,10})?", message = "Sicil numarası 6–10 haneli rakamlardan oluşmalıdır")
+    @Schema(example = "100001")
+    @NotBlank(message = ValidationRules.SERVICE_NUMBER_REQUIRED)
+    @Pattern(regexp = ValidationRules.SERVICE_NUMBER_REGEX, message = ValidationRules.SERVICE_NUMBER_FORMAT)
     String serviceNumber,
 
     @NotBlank(message = "Parola zorunludur")

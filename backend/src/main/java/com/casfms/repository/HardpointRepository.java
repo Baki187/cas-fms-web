@@ -9,4 +9,8 @@ import com.casfms.domain.Hardpoint;
 public interface HardpointRepository extends JpaRepository<Hardpoint, Long> {
 
     List<Hardpoint> findByAircraftTypeIdOrderByStationNo(Long aircraftTypeId);
+
+    boolean existsByAircraftTypeIdAndStationNo(Long aircraftTypeId, int stationNo);
+
+    boolean existsByAircraftTypeIdAndStationNoAndIdNot(Long aircraftTypeId, int stationNo, Long id);
 }

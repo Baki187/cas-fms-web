@@ -22,8 +22,11 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
+
 /** Oturum tabanlı giriş / çıkış (REQ-AUTH-01, REQ-AUTH-02). */
 @RestController
+@Tag(name = "Kimlik Doğrulama")
 @RequestMapping("/api/auth")
 public class AuthController {
 
