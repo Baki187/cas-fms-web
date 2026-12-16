@@ -67,7 +67,7 @@ Birimler: ağırlık ve yakıt **lb**, mesafe **NM**, hız **knot**, süre **saa
 | ID | Gereksinim | Kabul kriteri |
 |---|---|---|
 | REQ-ROUTE-01 [S] | Sistem, ardışık rota noktaları arasında SAM halkalarından kaçan en kısa yolu **2D ızgara üzerinde A\*** ile bulur. | Hücre boyu 2 NM, 8 yönlü hareket. Halka yarıçapı + 2 NM güvenlik payı içindeki hücreler kapalıdır. |
-| REQ-ROUTE-02 [P] | Başlangıç veya bitiş noktası bir tehdit halkasının içindeyse rota bulunamaz. | Sonuç: "UYGUN DEĞİL — rota noktası tehdit bölgesinde". |
+| REQ-ROUTE-02 [P] | Başlangıç veya bitiş noktası bir tehdit halkasının içindeyse rota bulunamaz. | Sonuç: "UYGUN DEĞİL — rota noktası tehdit bölgesinde". Tehdit bölgesine **güvenlik payı dahildir** (yarıçap + 2 NM, bkz. REQ-ROUTE-01). |
 | REQ-ROUTE-03 [P] | Tehdit yoksa rota, noktaları birleştiren düz çizgiye eşdeğer uzunluktadır. | Izgara kaynaklı sapma ≤ %5. |
 | REQ-ROUTE-04 [P] | Bulunan rota haritada çizilir; hesaplamalar (REQ-CALC) bu rotanın uzunluğunu kullanır. | — |
 | REQ-PERF-01 [P] | 10 tehdit ve 15 rota noktası içeren bir görevde rota + yakıt hesabı **≤ 5 saniye** sürer. | Performans testiyle doğrulanır. |
