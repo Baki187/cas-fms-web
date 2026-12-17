@@ -18,7 +18,6 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.PrePersist;
-import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -80,13 +79,20 @@ public class Mission {
 
     @PrePersist
     void onCreate() {
-        createdAt = LocalDateTime.now();
+        createdAt = Timestamps.now();
         updatedAt = createdAt;
     }
 
-    @PreUpdate
-    void onUpdate() {
-        updatedAt = LocalDateTime.now();
+    /**
+     * updatedAt yalnızca görevin İÇERİĞİ değiştiğinde ilerler: ad, uçak, pilot, bekleme süresi, yükleme,
+     * rota noktaları, kısıtlı bölgeler. İçeriği değiştiren servis bunu açıkça çağırır.
+     *
+     * Bilerek @PreUpdate YOK: durum geçişleri (gönder, onayla, revizyon) updatedAt'i değiştirmez. Aksi hâlde
+     * "hesaptan sonra görev değişti mi?" kontrolü (updatedAt ≤ calculatedAt, REQ-FLOW-01) revizyon sonrası
+     * yeniden gönderimi haksız yere engellerdi.
+     */
+    public void touch() {
+        updatedAt = Timestamps.now();
     }
 
     // Çift yönlü ilişkinin iki tarafını birlikte güncelleyen yardımcılar

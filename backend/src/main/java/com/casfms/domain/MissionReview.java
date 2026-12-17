@@ -50,6 +50,6 @@ public class MissionReview {
 
     @PrePersist
     void onCreate() {
-        createdAt = LocalDateTime.now();
+        createdAt = Timestamps.now();
     }
 }

@@ -53,6 +53,6 @@ public class AuditLog {
 
     @PrePersist
     void onCreate() {
-        createdAt = LocalDateTime.now();
+        createdAt = Timestamps.now();
     }
 }

@@ -36,7 +36,7 @@ public class Notification {
     @JoinColumn(name = "mission_id")
     private Mission mission;
 
-    @Column(name = "message", nullable = false, length = 500)
+    @Column(name = "message", nullable = false, length = 1000)
     private String message;
 
     /** Sütun adı is_read: "read" SQL'de anahtar kelime olduğu için kaçınıldı. */
@@ -48,6 +48,6 @@ public class Notification {
 
     @PrePersist
     void onCreate() {
-        createdAt = LocalDateTime.now();
+        createdAt = Timestamps.now();
     }
 }

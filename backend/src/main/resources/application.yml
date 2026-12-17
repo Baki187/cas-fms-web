@@ -22,6 +22,12 @@ server:
         http-only: true
         same-site: lax
 
+# Hava durumu servisi (REQ-WX-01). Prototipte uygulamanın kendi simülasyon ucudur; ortam değişkeniyle
+# (WEATHER_BASE_URL, WEATHER_TIMEOUT_MS) başka bir adrese yönlendirilebilir.
+weather:
+  base-url: ${WEATHER_BASE_URL:http://localhost:${server.port:8080}/api/mock-weather}
+  timeout-ms: ${WEATHER_TIMEOUT_MS:2000}   # bağlantı ve okuma zaman aşımı
+
 springdoc:
   swagger-ui:
     # XSRF-TOKEN çerezini okuyup X-XSRF-TOKEN başlığı olarak gönderir

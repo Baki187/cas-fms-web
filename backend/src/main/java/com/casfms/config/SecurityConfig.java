@@ -40,6 +40,8 @@ public class SecurityConfig {
                 .ignoringRequestMatchers("/api/auth/login"))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/auth/login", "/api/health").permitAll()
+                // Dış hava durumu servisi simülasyonu (REQ-WX-01): gerçek dış servis gibi oturumsuz erişilir
+                .requestMatchers("/api/mock-weather").permitAll()
                 .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/planner/**").hasRole("PLANNER")

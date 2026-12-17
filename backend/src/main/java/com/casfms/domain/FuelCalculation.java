@@ -2,8 +2,12 @@ package com.casfms.domain;
 
 import java.time.LocalDateTime;
 
+import com.casfms.route.RouteFailure;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -77,13 +81,26 @@ public class FuelCalculation {
     @Column(name = "reasons", columnDefinition = "TEXT")
     private String reasons;
 
+    /** Hesaptaki yer hızı, knot (REQ-CALC-05). */
+    @Column(name = "ground_speed_kt")
+    private Double groundSpeedKt;
+
+    /** Rota bulunamadıysa nedeni; bulunduysa NONE (REQ-ROUTE-02). */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "route_failure", length = 20)
+    private RouteFailure routeFailure;
+
+    /** Çizilecek rota, JSON (REQ-ROUTE-04). Biçim için bkz. V4__calculation_route.sql. */
+    @Column(name = "route_path_json", columnDefinition = "TEXT")
+    private String routePathJson;
+
     @Column(name = "calculated_at", nullable = false)
     private LocalDateTime calculatedAt;
 
     @PrePersist
     void onCreate() {
         if (calculatedAt == null) {
-            calculatedAt = LocalDateTime.now();
+            calculatedAt = Timestamps.now();
         }
     }
 }
