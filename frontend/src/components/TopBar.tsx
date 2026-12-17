@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { ROLE_LABELS } from '../types/auth'
+import NotificationBell from './NotificationBell'
 
 /** Giriş yapılmış sayfaların ortak üst çubuğu. */
 export default function TopBar() {
@@ -21,6 +22,7 @@ export default function TopBar() {
       <span className="font-mono text-lg font-bold tracking-[0.3em] text-accent">CAS-FMS</span>
 
       <div className="flex items-center gap-6">
+        <NotificationBell />
         <div className="text-right">
           <div data-testid="current-user" className="text-sm text-fg">
             {user.rank} {user.fullName}

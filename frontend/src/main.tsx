@@ -4,11 +4,21 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import './index.css'
 import AppLayout from './components/AppLayout'
 import LoadingScreen from './components/LoadingScreen'
-import PlaceholderPage from './components/PlaceholderPage'
 import ProtectedRoute from './components/ProtectedRoute'
 import { AuthProvider, useAuth } from './context/AuthContext'
+import { ToastProvider } from './context/ToastContext'
 import LoginPage from './pages/LoginPage'
 import UnauthorizedPage from './pages/UnauthorizedPage'
+import AircraftTypesPage from './pages/admin/AircraftTypesPage'
+import AuditLogsPage from './pages/admin/AuditLogsPage'
+import FleetPage from './pages/admin/FleetPage'
+import MunitionsPage from './pages/admin/MunitionsPage'
+import UsersPage from './pages/admin/UsersPage'
+import ZoneTypesPage from './pages/admin/ZoneTypesPage'
+import PilotMissionDetailPage from './pages/pilot/PilotMissionDetailPage'
+import PilotMissionListPage from './pages/pilot/PilotMissionListPage'
+import MissionListPage from './pages/planner/MissionListPage'
+import MissionWorkspacePage from './pages/planner/MissionWorkspacePage'
 import { ROLE_HOME } from './types/auth'
 
 /** "/" → giriş yapılmışsa kendi ana sayfası, değilse /login. */
@@ -24,29 +34,41 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
-        <Routes>
-          <Route path="/" element={<RootRedirect />} />
-          <Route path="/login" element={<LoginPage />} />
+        <ToastProvider>
+          <Routes>
+            <Route path="/" element={<RootRedirect />} />
+            <Route path="/login" element={<LoginPage />} />
 
-          {/* Giriş yapılmış sayfalar: ortak üst çubuk */}
-          <Route element={<ProtectedRoute />}>
-            <Route element={<AppLayout />}>
-              <Route path="/unauthorized" element={<UnauthorizedPage />} />
+            {/* Giriş yapılmış sayfalar: ortak üst çubuk + rol bazlı sol menü */}
+            <Route element={<ProtectedRoute />}>
+              <Route element={<AppLayout />}>
+                <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
-              <Route element={<ProtectedRoute roles={['ADMIN']} />}>
-                <Route path="/admin" element={<PlaceholderPage title="Yönetim Paneli" />} />
-              </Route>
-              <Route element={<ProtectedRoute roles={['PLANNER']} />}>
-                <Route path="/planner" element={<PlaceholderPage title="Görev Planlama" />} />
-              </Route>
-              <Route element={<ProtectedRoute roles={['PILOT']} />}>
-                <Route path="/pilot" element={<PlaceholderPage title="Görevlerim" />} />
+                <Route element={<ProtectedRoute roles={['ADMIN']} />}>
+                  <Route path="/admin" element={<Navigate to="/admin/users" replace />} />
+                  <Route path="/admin/users" element={<UsersPage />} />
+                  <Route path="/admin/audit-logs" element={<AuditLogsPage />} />
+                  <Route path="/admin/munitions" element={<MunitionsPage />} />
+                  <Route path="/admin/aircraft-types" element={<AircraftTypesPage />} />
+                  <Route path="/admin/fleet" element={<FleetPage />} />
+                  <Route path="/admin/zone-types" element={<ZoneTypesPage />} />
+                </Route>
+                <Route element={<ProtectedRoute roles={['PLANNER']} />}>
+                  <Route path="/planner" element={<Navigate to="/planner/missions" replace />} />
+                  <Route path="/planner/missions" element={<MissionListPage />} />
+                  <Route path="/planner/missions/:id" element={<MissionWorkspacePage />} />
+                </Route>
+                <Route element={<ProtectedRoute roles={['PILOT']} />}>
+                  <Route path="/pilot" element={<Navigate to="/pilot/missions" replace />} />
+                  <Route path="/pilot/missions" element={<PilotMissionListPage />} />
+                  <Route path="/pilot/missions/:id" element={<PilotMissionDetailPage />} />
+                </Route>
               </Route>
             </Route>
-          </Route>
 
-          <Route path="*" element={<RootRedirect />} />
-        </Routes>
+            <Route path="*" element={<RootRedirect />} />
+          </Routes>
+        </ToastProvider>
       </AuthProvider>
     </BrowserRouter>
   </StrictMode>,

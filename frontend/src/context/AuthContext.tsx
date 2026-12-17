@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import * as authApi from '../api/auth'
+import { setUnauthorizedHandler } from '../api/client'
 import type { CurrentUser, LoginRequest } from '../types/auth'
 
 interface AuthState {
@@ -18,6 +19,12 @@ const AuthContext = createContext<AuthState | null>(null)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<CurrentUser | null>(null)
   const [loading, setLoading] = useState(true)
+
+  // Herhangi bir API çağrısı 401 dönerse oturum düşmüştür → kullanıcı temizlenir, ProtectedRoute /login'e yönlendirir
+  useEffect(() => {
+    setUnauthorizedHandler(() => setUser(null))
+    return () => setUnauthorizedHandler(null)
+  }, [])
 
   useEffect(() => {
     authApi

@@ -1,0 +1,257 @@
+# data-testid Listesi
+
+Selenium testlerinde kullanılacak seçiciler. Tümü `[data-testid="..."]` ile bulunur.
+`{id}` veritabanı kimliğidir (ör. `munition-row-12`). Alan adları backend DTO alan adlarının kebab-case halidir
+(`weightLb` → `weight-lb`).
+
+## İsimlendirme kuralı
+
+| Öğe | Biçim | Örnek |
+|---|---|---|
+| Sayfa başlığı | `page-title` | |
+| Menü öğesi | `nav-{anahtar}` | `nav-munitions` |
+| Form penceresi | `{kaynak}-form` | `munition-form` |
+| Form alanı | `{kaynak}-form-{alan}` | `munition-form-weight-lb` |
+| Alan hatası | `{kaynak}-form-{alan}-error` | `munition-form-name-error` |
+| Buton | `{kaynak}-{eylem}-button` | `munition-add-button`, `munition-save-button`, `munition-cancel-button` |
+| Tablo | `{kaynak}-table` | `munition-table` |
+| Tablo satırı | `{kaynak}-row-{id}` | `munition-row-12` |
+| Satır eylemi | `{kaynak}-{eylem}-{id}` | `munition-edit-12`, `munition-delete-12` |
+| Tablo boş / yükleniyor | `{kaynak}-empty`, `{kaynak}-loading` | `munition-empty` |
+| Genel hata | `error-banner` (kapat: `error-banner-close`) | |
+| Başarı bildirimi | `toast` (3 sn sonra kaybolur) | |
+| Onay penceresi | `confirm-dialog`, `confirm-message`, `confirm-yes`, `confirm-no` | |
+| Görev durum rozeti | `mission-status` (tek görev ekranı), `mission-status-{id}` (liste/kart) | `data-status` üst öğede: DRAFT / PENDING_REVIEW / APPROVED / REVISION_REQUESTED |
+
+Not: Form penceresi açıkken kaydetme hatasının genel mesajı pencerenin içindeki `error-banner`'da görünür;
+listeleme / silme / satır eylemi hataları sayfa başlığının altındaki `error-banner`'dadır. İkisi aynı anda görünmez
+(form açılırken sayfa hatası temizlenir).
+
+## Giriş ve ortak yerleşim
+
+| testid | Öğe |
+|---|---|
+| `login-service-number`, `login-password`, `login-submit` | Giriş formu |
+| `login-service-number-error`, `login-password-error`, `login-error` | Giriş hataları |
+| `server-status` | Sunucu durumu (`data-status`: checking / online / offline) |
+| `current-user`, `current-role`, `logout-button` | Üst çubuk |
+| `side-nav` | Sol menü |
+| `nav-users`, `nav-audit-logs`, `nav-munitions`, `nav-aircraft-types`, `nav-fleet`, `nav-zone-types` | ADMIN menüsü |
+| `nav-missions` | PLANNER menüsü: Görevlerim (`/planner/missions`) |
+| `nav-pilot-missions` | PILOT menüsü: Görevlerim (`/pilot/missions`) |
+| `unauthorized-home` | Yetkisiz erişim sayfası butonu |
+
+Aktif menü öğesinde `aria-current="page"` bulunur (react-router `NavLink`).
+
+## Bildirim zili (tüm roller)
+
+| testid | Öğe |
+|---|---|
+| `notification-bell` | Zil butonu (tıklayınca liste açılır/kapanır) |
+| `notification-count` | Okunmamış sayısı (0 da gösterilir) |
+| `notification-list` | Açılır liste |
+| `notification-item-{id}` | Bildirim (`data-read`: true / false); tıklayınca okundu olur |
+| `notification-read-all` | Tümünü okundu yap |
+| `notification-empty`, `notification-error` | Boş liste / hata |
+
+## /admin/users — Kullanıcılar (kaynak: `user`)
+
+| testid | Öğe |
+|---|---|
+| `user-table`, `user-row-{id}` | Tablo |
+| `user-role-{id}` | Satırdaki rol metni (Türkçe) |
+| `user-status-{id}` | Durum rozeti: Aktif / Askıda (`data-tone`: ok / danger) |
+| `user-role-select-{id}`, `user-role-save-{id}` | Rol değiştir: açılır liste + kaydet (rol değişmediyse pasif) |
+| `user-suspend-{id}` | Askıya al (giriş yapan admin'in kendi satırında pasif) |
+| `user-activate-{id}` | Etkinleştir (askıdaki kullanıcıda) |
+| `user-add-button` | Kullanıcı Ekle |
+| `user-form-service-number`, `user-form-full-name`, `user-form-rank`, `user-form-role`, `user-form-password` | Form alanları (+ `-error`) |
+| `user-save-button`, `user-cancel-button` | Form butonları |
+
+## /admin/audit-logs — Denetim Kayıtları (kaynak: `audit-log`)
+
+| testid | Öğe |
+|---|---|
+| `audit-log-table`, `audit-log-row-{id}` | Tablo (en yeni üstte) |
+| `audit-log-change-{id}` | "Eski → Yeni" hücresi |
+
+## /admin/munitions — Harici Yükler (kaynak: `munition`)
+
+| testid | Öğe |
+|---|---|
+| `munition-table`, `munition-row-{id}`, `munition-edit-{id}`, `munition-delete-{id}` | Tablo |
+| `munition-add-button`, `munition-save-button`, `munition-cancel-button` | Butonlar |
+| `munition-form-name`, `munition-form-category`, `munition-form-weight-lb`, `munition-form-drag-index`, `munition-form-model-file` | Form alanları (+ `-error`) |
+
+## /admin/aircraft-types — Uçak Tipleri
+
+Tip (kaynak: `aircraft-type`):
+
+| testid | Öğe |
+|---|---|
+| `aircraft-type-table`, `aircraft-type-row-{id}` | Tablo; satıra tıklayınca seçilir (`data-selected="true"`) |
+| `aircraft-type-edit-{id}`, `aircraft-type-delete-{id}` | Satır eylemleri |
+| `aircraft-type-add-button`, `aircraft-type-save-button`, `aircraft-type-cancel-button` | Butonlar |
+| `aircraft-type-form-name`, `-category`, `-empty-weight-lb`, `-mtow-lb`, `-internal-fuel-lb`, `-base-fuel-flow-lb-per-hr`, `-cruise-speed-kt`, `-model-file` | Form alanları (`aircraft-type-form-` önekiyle, + `-error`) |
+| `aircraft-type-detail` | Seçili tipin istasyon paneli |
+| `aircraft-type-detail-hint` | Tip seçilmemişken gösterilen bilgi |
+
+İstasyon (kaynak: `hardpoint`):
+
+| testid | Öğe |
+|---|---|
+| `hardpoint-table`, `hardpoint-row-{id}`, `hardpoint-edit-{id}`, `hardpoint-delete-{id}` | Tablo |
+| `hardpoint-compatibility-{id}` | Uyumluluk düzenleyicisini açar |
+| `hardpoint-add-button`, `hardpoint-save-button`, `hardpoint-cancel-button` | Butonlar |
+| `hardpoint-form-station-no`, `hardpoint-form-max-load-lb`, `hardpoint-form-pos-x`, `hardpoint-form-pos-y`, `hardpoint-form-pos-z` | Form alanları (+ `-error`) |
+
+Uyumluluk (kaynak: `compatibility`):
+
+| testid | Öğe |
+|---|---|
+| `compatibility-form` | Pencere |
+| `compatibility-munition-{munitionId}` | Harici yük onay kutusu |
+| `compatibility-save-button`, `compatibility-cancel-button` | Butonlar |
+
+## /admin/fleet — Üs / Filo / Uçak
+
+| testid | Öğe |
+|---|---|
+| `fleet-tab-bases`, `fleet-tab-squadrons`, `fleet-tab-aircraft` | Sekmeler (`aria-selected`) |
+
+Üs (kaynak: `base`): `base-table`, `base-row-{id}`, `base-edit-{id}`, `base-delete-{id}`, `base-add-button`,
+`base-save-button`, `base-cancel-button`, alanlar `base-form-name`, `base-form-icao-code`, `base-form-latitude`,
+`base-form-longitude`.
+
+Filo (kaynak: `squadron`): `squadron-table`, `squadron-row-{id}`, `squadron-edit-{id}`, `squadron-delete-{id}`,
+`squadron-add-button`, `squadron-save-button`, `squadron-cancel-button`, alanlar `squadron-form-name`,
+`squadron-form-air-base-id` (açılır liste).
+
+Uçak (kaynak: `aircraft`): `aircraft-table`, `aircraft-row-{id}`, `aircraft-edit-{id}`, `aircraft-delete-{id}`,
+`aircraft-add-button`, `aircraft-save-button`, `aircraft-cancel-button`, alanlar `aircraft-form-tail-number`,
+`aircraft-form-aircraft-type-id`, `aircraft-form-squadron-id` (açılır listeler).
+
+## /admin/zone-types — Kısıtlı Bölge Tipleri (kaynak: `zone-type`, backend: threat-types)
+
+`zone-type-table`, `zone-type-row-{id}`, `zone-type-edit-{id}`, `zone-type-delete-{id}`, `zone-type-add-button`,
+`zone-type-save-button`, `zone-type-cancel-button`, alanlar `zone-type-form-name`, `zone-type-form-engagement-radius-nm`.
+
+## /planner/missions — Görev listesi (kaynak: `mission`)
+
+| testid | Öğe |
+|---|---|
+| `mission-table`, `mission-row-{id}` | Tablo; satıra tıklayınca çalışma alanı açılır |
+| `mission-status-{id}` | Durum rozeti (Taslak / İncelemede / Onaylandı / Revizyon İstendi) |
+| `mission-last-calc-{id}` | Son hesap: UYGUN / UYGUN DEĞİL / — |
+| `mission-delete-{id}` | Sil (yalnızca Taslak / Revizyon İstendi) → ConfirmDialog |
+| `mission-add-button` | Yeni Görev |
+| `mission-form`, `mission-form-name`, `mission-form-loiter-minutes`, `mission-save-button`, `mission-cancel-button` | Yeni görev formu (+ `-error`); oluşturunca çalışma alanına gider |
+
+## /planner/missions/{id} — Görev çalışma alanı
+
+Üst kısım:
+
+| testid | Öğe |
+|---|---|
+| `page-title` | Görev adı |
+| `mission-status` | Durum rozeti |
+| `mission-back` | ← Görevlerim |
+| `mission-readonly-banner` | İncelemede / Onaylandı: "… değiştirilemez." (tüm alanlar ve Kaydet butonları pasif) |
+| `mission-revision-note` | Revizyon İstendi: pilotun son revizyon notu (sarı bant) |
+| `mission-tab-general`, `mission-tab-loadout`, `mission-tab-route`, `mission-tab-calc`, `mission-tab-submit` | Sekmeler (`aria-selected`) |
+| `mission-tab-{sekme}-dirty` | Sekmede kaydedilmemiş değişiklik noktası (yalnızca general / loadout / route) |
+
+Genel sekmesi:
+
+| testid | Öğe |
+|---|---|
+| `mission-form-name`, `mission-form-aircraft-id`, `mission-form-pilot-id`, `mission-form-loiter-minutes` | Alanlar (+ `-error`) |
+| `mission-general-save-button` | Kaydet (değişiklik yoksa pasif). Uçak TİPİ değişiyorsa önce `confirm-dialog` |
+
+Yükleme sekmesi:
+
+| testid | Öğe |
+|---|---|
+| `loadout-no-aircraft` | "Önce Genel sekmesinden uçak seçin." |
+| `loadout-table` | İstasyon tablosu |
+| `loadout-station-{no}` | İstasyon satırı (no = istasyon numarası) |
+| `loadout-select-{no}` | Yük seçimi (yalnızca uyumlu yükler + "Boş") |
+| `loadout-weight-{no}`, `loadout-drag-{no}` | Seçilen yükün ağırlığı / drag index'i |
+| `loadout-save-button` | Kaydet |
+| `loadout-gauges` | Canlı gösterge paneli (seçimden 300 ms sonra güncellenir) |
+| `gauge-drag-index`, `gauge-gross-weight`, `gauge-fuel-flow` | Göstergeler |
+| `gauge-weight-bar` | Brüt ağırlık / MTOW çubuğu (`data-level`: ok / warn (> %90) / danger (> %100)) |
+| `gauge-warnings` | Uyarı listesi |
+| `gauge-error` | Önizleme isteği hatası |
+| `hangar-placeholder` | "3D Hangar — Faz 4" |
+
+Rota ve Kısıtlı Bölgeler sekmesi (`{sıra}` 1'den başlar):
+
+| testid | Öğe |
+|---|---|
+| `waypoint-table`, `waypoint-row-{sıra}`, `waypoint-empty` | Rota noktaları |
+| `waypoint-type-{sıra}`, `waypoint-lat-{sıra}`, `waypoint-lon-{sıra}` | Tip (açılır liste), enlem, boylam |
+| `waypoint-up-{sıra}`, `waypoint-down-{sıra}`, `waypoint-delete-{sıra}` | Yukarı / aşağı taşı, sil |
+| `waypoint-add-button` | Boş nokta ekle (tip: Görev Noktası) |
+| `waypoint-add-base` | Açılır liste: seçilen üs koordinatlarıyla BASE satırı eklenir |
+| `waypoint-undo` | Geri Al (son 50 değişiklik; rota ve bölge değişiklikleri) |
+| `waypoint-clear` | Temizle → `confirm-dialog` (tüm rota noktaları) |
+| `zone-table`, `zone-row-{sıra}`, `zone-empty` | Kısıtlı bölgeler |
+| `zone-type-{sıra}`, `zone-lat-{sıra}`, `zone-lon-{sıra}`, `zone-delete-{sıra}` | Tip (yarıçapıyla), merkez enlem/boylam, sil |
+| `zone-add-button` | Bölge ekle |
+| `route-warnings` | İstemci tarafı uyarılar (ilk/son nokta Üs değil, Görev Noktası yok, koordinat aralık dışı) |
+| `route-save-button` | Kaydet |
+| `map-placeholder` | "Harita — Faz 4" |
+
+Hesap sekmesi:
+
+| testid | Öğe |
+|---|---|
+| `calc-run-button` | Hesapla (salt-okunur modda pasif) |
+| `calc-unsaved-warning` | Kaydedilmemiş değişiklik uyarısı |
+| `calc-empty` | Henüz hesap yok |
+| `calc-result` | UYGUN / UYGUN DEĞİL (`data-feasible`: true / false) |
+| `calc-reasons` | Gerekçeler (rota hatası mesajı dahil) |
+| `calc-gross-weight`, `calc-drag-index`, `calc-fuel-flow`, `calc-ground-speed`, `calc-route-length`, `calc-trip-fuel`, `calc-reserve-fuel`, `calc-required-fuel`, `calc-bingo-fuel`, `calc-joker-fuel` | Değerler |
+| `calc-fuel-bar` | Gerekli yakıt / iç yakıt kapasitesi çubuğu (`data-level`) |
+| `calc-weather`, `calc-wind-speed`, `calc-wind-direction`, `calc-temperature`, `calc-pressure` | Hava durumu |
+| `calc-warnings` | Uyarılar (standart atmosfer uyarısı amber) |
+| `calc-history-table`, `calc-history-row-{id}`, `calc-history-empty` | Hesap geçmişi |
+
+Gönder sekmesi:
+
+| testid | Öğe |
+|---|---|
+| `submit-check-1` … `submit-check-5` | Koşullar (`data-ok`: true / false), backend ile aynı sıra |
+| `submit-unsaved-warning` | Kaydedilmemiş değişiklik uyarısı |
+| `submit-button` | Pilota Gönder (5 koşul da ✓ ise aktif) |
+| `review-table`, `review-row-{id}`, `review-empty` | İnceleme geçmişi |
+
+## /pilot/missions — Pilot görev listesi
+
+| testid | Öğe |
+|---|---|
+| `pilot-mission-card-{id}` | Görev kartı (tek tıkla detay) |
+| `mission-status-{id}` | Karttaki durum rozeti |
+| `pilot-mission-empty` | Atanmış görev yok |
+
+## /pilot/missions/{id} — Pilot görev ekranı (tek ekran)
+
+| testid | Öğe |
+|---|---|
+| `page-title`, `mission-status`, `pilot-aircraft`, `pilot-back` | Üst kısım |
+| `pilot-fuel` | Yakıt eşikleri bloğu |
+| `pilot-bingo`, `pilot-joker`, `pilot-required-fuel`, `pilot-internal-fuel` | Yakıt değerleri |
+| `pilot-calc-result` | Son hesap kararı |
+| `pilot-route-table`, `pilot-route-row-{sıra}` | Rota |
+| `pilot-loadout-table`, `pilot-loadout-row-{istasyonNo}` | Yükleme |
+| `pilot-zone-table`, `pilot-zone-row-{sıra}` | Kısıtlı bölgeler |
+| `pilot-weather`, `pilot-wind-speed`, `pilot-wind-direction`, `pilot-temperature`, `pilot-pressure`, `pilot-warnings` | Hava durumu |
+| `pilot-map-placeholder` | "Harita — Faz 4" |
+| `review-table`, `review-row-{id}` | İnceleme geçmişi |
+| `pilot-review-actions` | Karar bloğu (yalnızca İncelemede) |
+| `review-approve` | ONAYLA → `confirm-dialog` → `confirm-yes` |
+| `review-revision` | REVİZYON TALEP ET → not alanını açar |
+| `review-note`, `review-note-counter` | Gerekçe + sayaç ("x / en az 10"; boşluklar sayılmaz) |
+| `review-submit`, `review-cancel` | Gönder (10 karakterin altında pasif) / Vazgeç |
+| `kneeboard-download` | Uçuş Kartını İndir (yalnızca Onaylandı) |
