@@ -183,7 +183,18 @@ Yükleme sekmesi:
 | `gauge-weight-bar` | Brüt ağırlık / MTOW çubuğu (`data-level`: ok / warn (> %90) / danger (> %100)) |
 | `gauge-warnings` | Uyarı listesi |
 | `gauge-error` | Önizleme isteği hatası |
-| `hangar-placeholder` | "3D Hangar — Faz 4" |
+| `loadout-station-{no}[data-selected]` | 3D'de tıklanan veya seçim kutusu odaktaki istasyon satırı (`true` / `false`) |
+
+3D hangar (Yükleme sekmesinde ve pilot ekranında aynı bileşen):
+
+| testid | Öğe |
+|---|---|
+| `hangar-canvas` | Sahne kapsayıcısı (`data-ready`: true / false). Selenium `data-ready="true"` bekler |
+| `hangar-loading` | Yükleniyor göstergesi |
+| `hangar-view-front`, `hangar-view-side`, `hangar-view-top`, `hangar-view-free` | Hazır kamera açıları (`aria-pressed`) |
+| `hangar-debug-{no}` | İstasyon numarası işaretçisi (yalnızca adreste `?debug=1` varken) |
+| `hangar-error` | 3D görünüm açılamadı (WebGL yok veya dosya indirilemedi) |
+| `hangar-no-model` | Uçak tipinin 3D modeli tanımlı değil |
 
 Rota ve Kısıtlı Bölgeler sekmesi (`{sıra}` 1'den başlar):
 
@@ -248,6 +259,8 @@ Gönder sekmesi:
 | `pilot-zone-table`, `pilot-zone-row-{sıra}` | Kısıtlı bölgeler |
 | `pilot-weather`, `pilot-wind-speed`, `pilot-wind-direction`, `pilot-temperature`, `pilot-pressure`, `pilot-warnings` | Hava durumu |
 | `pilot-map-placeholder` | "Harita — Faz 4" |
+| `pilot-hangar` | "Yükleme Görünümü" bölümü (3D, salt-okunur) |
+| `pilot-hangar-toggle` | Bölümü açar / kapatır (`aria-expanded`, varsayılan kapalı) |
 | `review-table`, `review-row-{id}` | İnceleme geçmişi |
 | `pilot-review-actions` | Karar bloğu (yalnızca İncelemede) |
 | `review-approve` | ONAYLA → `confirm-dialog` → `confirm-yes` |

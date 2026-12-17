@@ -76,6 +76,16 @@ class SeedDataIT {
     }
 
     @Test
+    @DisplayName("Başlangıç verisi: her istasyonun 3D konumu tanımlı (0,0,0 değil)")
+    void everyHardpointHasModelPosition() {
+        assertThat(hardpointRepository.findAll())
+            .isNotEmpty()
+            .allSatisfy(h -> assertThat(h.getPosX() == 0 && h.getPosY() == 0 && h.getPosZ() == 0)
+                .as("istasyon %d (id %d)", h.getStationNo(), h.getId())
+                .isFalse());
+    }
+
+    @Test
     @Tag("REQ-INV-02")
     @DisplayName("REQ-INV-02: F-16C istasyon 3 Mk-84 ile uyumlu, istasyon 1 uyumsuz")
     void f16cStationCompatibilityWithMk84() {

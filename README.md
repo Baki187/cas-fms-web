@@ -86,4 +86,23 @@ cd backend
 
 ## Lisanslar ve Atıflar
 
-<!-- 3D modeller ve diğer üçüncü taraf varlıklar eklendikçe doldurulacak. -->
+### 3D uçak modelleri
+
+| Dosya | Model | Yazar | Lisans |
+|---|---|---|---|
+| `frontend/public/models/f16.glb` | [F-16 Fighting Falcon - Fighter Jet - Free](https://sketchfab.com/3d-models/f-16-fighting-falcon-fighter-jet-free-f0b00989e5634764848ef2c235c64db5) | [bohmerang](https://sketchfab.com/bohmerang) | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
+| `frontend/public/models/f4e.glb` | [McDonnell Douglas F-4 Phantom II](https://sketchfab.com/3d-models/mcdonnell-douglas-f-4-phantom-ii-1ea38a66a59048529d27b24a570c5e07) | [andertan](https://sketchfab.com/andertan) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+
+Modellerde yapılan değişiklikler: **renk ve çıkartmalar değiştirilmiştir**; ölçek ve konum normalize edilmiş, dosyalar sıkıştırılmıştır. F-16'da kapalı iniş takımı kopyası çıkarılmıştır. F-4'te harici yükler ve yük rafları çıkarılmış, özgün dokuların hiçbiri dağıtılmamış, iniş takımı uygulama kodunda eklenmiştir.
+
+**Değiştirilmiş F-16 modeli de CC BY-NC-SA 4.0 altındadır** (ticari kullanım yapılamaz, aynı lisansla paylaşılır).
+
+### Diğer varlıklar
+
+| Dosya | Kaynak | Lisans |
+|---|---|---|
+| `frontend/public/hdri/small_hangar_01_1k.hdr` | [Poly Haven — Small Hangar 01](https://polyhaven.com/a/small_hangar_01) | CC0 |
+| `frontend/public/decals/roundel.svg` | [Wikimedia Commons — Roundel of Turkey.svg](https://commons.wikimedia.org/wiki/File:Roundel_of_Turkey.svg), AtilimGunesBaydin | Kamu malı (public domain) |
+| `frontend/public/decals/flag-tr.svg` | Bu proje için resmi oranlara göre çizildi | — |
+
+Harici yüklerin 3D şekilleri gerçek ürün modelleri değildir; uygulama kodunda üretilen genel geometrilerdir.

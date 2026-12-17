@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { errorMessage } from '../../../api/client'
 import { plannerApi } from '../../../api/missions'
 import Panel from '../../../components/mission/Panel'
-import PlaceholderBox from '../../../components/mission/PlaceholderBox'
+import LazyHangar from '../../../components/hangar/LazyHangar'
+import { toHangarStations } from '../../../components/hangar/stations'
 import RatioBar from '../../../components/mission/RatioBar'
 import { btnPrimary, inputBase } from '../../../components/ui'
 import { useDraft } from '../../../hooks/useDraft'
@@ -16,12 +17,13 @@ const PREVIEW_DELAY_MS = 300
 export default function LoadoutTab({
   mission,
   typeDetail,
+  active,
   readOnly,
   onSaved,
   onDirtyChange,
   onError,
   clearError,
-}: EditTabProps & { typeDetail: AircraftTypeDetail | null }) {
+}: EditTabProps & { typeDetail: AircraftTypeDetail | null; active: boolean }) {
   const baseline = useMemo(() => {
     const map: Record<string, string> = {}
     for (const station of typeDetail?.hardpoints ?? []) map[station.hardpoint.id] = ''
@@ -33,6 +35,12 @@ export default function LoadoutTab({
   const [preview, setPreview] = useState<LoadoutPreview | null>(null)
   const [previewError, setPreviewError] = useState<string | null>(null)
   const requestSeq = useRef(0)
+  const [selectedStation, setSelectedStation] = useState<number | null>(null)
+  // Hangar (three.js) sekme ilk kez açılınca yüklenir, sonra bağlı kalır
+  const [opened, setOpened] = useState(active)
+  if (active && !opened) setOpened(true)
+  const tableRef = useRef<HTMLTableElement>(null)
+  const stations = useMemo(() => (typeDetail ? toHangarStations(typeDetail, draft) : []), [typeDetail, draft])
 
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange])
 
@@ -92,13 +100,21 @@ export default function LoadoutTab({
 
   const type = typeDetail.aircraftType
 
+  /** 3D'de tıklanan istasyon: tablo satırı vurgulanır, seçim kutusu odaklanır. */
+  function selectStation(stationNo: number) {
+    setSelectedStation(stationNo)
+    const select = tableRef.current?.querySelector<HTMLSelectElement>(`[data-testid="loadout-select-${stationNo}"]`)
+    select?.focus({ preventScroll: true })
+    select?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }
+
   return (
     <div>
       <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Panel title={`${type.name} — İstasyonlar`}>
           <fieldset disabled={readOnly}>
             <div className="overflow-x-auto border border-line">
-              <table data-testid="loadout-table" className="w-full border-collapse text-sm">
+              <table ref={tableRef} data-testid="loadout-table" className="w-full border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-line bg-bg text-left text-xs uppercase tracking-wider text-muted">
                     <th className="px-3 py-2 font-normal">No</th>
@@ -121,7 +137,12 @@ export default function LoadoutTab({
                     const selected = compatibleMunitions.find((m) => String(m.id) === selectedId)
                     const overload = selected != null && selected.weightLb > hardpoint.maxLoadLb
                     return (
-                      <tr key={hardpoint.id} data-testid={`loadout-station-${hardpoint.stationNo}`} className="border-b border-line last:border-b-0">
+                      <tr
+                        key={hardpoint.id}
+                        data-testid={`loadout-station-${hardpoint.stationNo}`}
+                        data-selected={selectedStation === hardpoint.stationNo}
+                        className="border-b border-line last:border-b-0 data-[selected=true]:bg-accent/10"
+                      >
                         <td className="px-3 py-2 font-mono">{hardpoint.stationNo}</td>
                         <td className="px-3 py-2 text-right font-mono">{formatLb(hardpoint.maxLoadLb)}</td>
                         <td className="px-3 py-2">
@@ -129,6 +150,7 @@ export default function LoadoutTab({
                             data-testid={`loadout-select-${hardpoint.stationNo}`}
                             aria-label={`İstasyon ${hardpoint.stationNo} yükü`}
                             value={selectedId}
+                            onFocus={() => setSelectedStation(hardpoint.stationNo)}
                             onChange={(e) => setDraft((prev) => ({ ...prev, [hardpoint.id]: e.target.value }))}
                             className={`${inputBase} py-1 ${overload ? 'border-danger' : 'border-line'}`}
                           >
@@ -199,7 +221,17 @@ export default function LoadoutTab({
         </Panel>
       </div>
 
-      <PlaceholderBox testId="hangar-placeholder" label="3D Hangar — Faz 4" className="mt-4 h-56" />
+      {opened && (
+        <div className="mt-4">
+          <LazyHangar
+            modelFile={type.modelFile}
+            tailNumber={mission.aircraft.tailNumber}
+            stations={stations}
+            selectedStation={selectedStation}
+            onSelectStation={readOnly ? undefined : selectStation}
+          />
+        </div>
+      )}
     </div>
   )
 }

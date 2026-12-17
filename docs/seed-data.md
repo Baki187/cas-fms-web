@@ -42,7 +42,7 @@ Birimler: ağırlık ve yakıt **lb**, yakıt akışı **lb/saat**, hız **knot*
 
 ## İstasyonlar (Hardpoint)
 
-3D konumlar (pos_x, pos_y, pos_z) şimdilik 0; 3D model eklendiğinde güncellenecek.
+3D konumlar (pos_x, pos_y, pos_z) V6 ile gelir: 3D modeldeki askı noktası, metre (+X burun, +Y yukarı, +Z sağ kanat; istasyon 1 sol kanadın en dışında). Gözle kontrol: görev ekranının adresine `?debug=1` ekleyin.
 
 **F-16C Blok 50 ve F-16D Blok 40** (aynı düzen, her biri 9 istasyon)
 

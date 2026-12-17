@@ -6,6 +6,8 @@ import ConfirmDialog from '../../components/ConfirmDialog'
 import DataTable from '../../components/DataTable'
 import type { Column } from '../../components/DataTable'
 import ErrorBanner from '../../components/ErrorBanner'
+import LazyHangar from '../../components/hangar/LazyHangar'
+import { toHangarStations } from '../../components/hangar/stations'
 import LoadingScreen from '../../components/LoadingScreen'
 import MissionStatusBadge from '../../components/mission/MissionStatusBadge'
 import Panel from '../../components/mission/Panel'
@@ -14,7 +16,7 @@ import ReviewHistory from '../../components/mission/ReviewHistory'
 import WeatherPanel from '../../components/mission/WeatherPanel'
 import { useToast } from '../../context/ToastContext'
 import { WAYPOINT_TYPE_LABELS } from '../../types/mission'
-import type { LoadoutItem, PilotMissionDetail, ThreatSiteItem, WaypointItem } from '../../types/mission'
+import type { AircraftTypeDetail, LoadoutItem, PilotMissionDetail, ThreatSiteItem, WaypointItem } from '../../types/mission'
 import { formatCoord, formatDrag, formatLb, formatNm } from '../../utils/format'
 
 const MIN_NOTE_LENGTH = 10
@@ -54,7 +56,8 @@ export default function PilotMissionDetailPage() {
   const missionId = Number(id)
   const showToast = useToast()
   const [detail, setDetail] = useState<PilotMissionDetail | null>(null)
-  const [internalFuelLb, setInternalFuelLb] = useState<number | null>(null)
+  const [typeDetail, setTypeDetail] = useState<AircraftTypeDetail | null>(null)
+  const [showHangar, setShowHangar] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [confirmApprove, setConfirmApprove] = useState(false)
@@ -67,7 +70,7 @@ export default function PilotMissionDetailPage() {
     setDetail(result)
     const typeId = result.mission.aircraft?.aircraftTypeId
     if (typeId != null) {
-      setInternalFuelLb((await catalogApi.aircraftType(typeId)).aircraftType.internalFuelLb)
+      setTypeDetail(await catalogApi.aircraftType(typeId))
     }
   }, [missionId])
 
@@ -106,6 +109,7 @@ export default function PilotMissionDetailPage() {
 
   const { mission, latestCalculation: calc, reviews } = detail
   const noteLength = note.trim().length
+  const internalFuelLb = typeDetail?.aircraftType.internalFuelLb ?? null
 
   return (
     <section className="space-y-5">
@@ -247,6 +251,30 @@ export default function PilotMissionDetailPage() {
           />
         </Panel>
       </div>
+
+      {mission.aircraft && typeDetail && (
+        <section data-testid="pilot-hangar" className="border border-line bg-panel">
+          <button
+            type="button"
+            data-testid="pilot-hangar-toggle"
+            aria-expanded={showHangar}
+            onClick={() => setShowHangar((v) => !v)}
+            className="flex min-h-12 w-full items-center justify-between px-4 font-mono text-xs font-bold uppercase tracking-widest text-muted hover:text-accent"
+          >
+            Yükleme Görünümü
+            <span aria-hidden>{showHangar ? '▲' : '▼'}</span>
+          </button>
+          {showHangar && (
+            <div className="border-t border-line p-4">
+              <LazyHangar
+                modelFile={typeDetail.aircraftType.modelFile}
+                tailNumber={mission.aircraft.tailNumber}
+                stations={toHangarStations(typeDetail, Object.fromEntries(mission.loadouts.map((l) => [l.hardpointId, l.munitionId])))}
+              />
+            </div>
+          )}
+        </section>
+      )}
 
       {calc && (
         <Panel title="Hava Durumu">

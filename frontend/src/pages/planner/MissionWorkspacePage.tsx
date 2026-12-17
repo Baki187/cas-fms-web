@@ -198,7 +198,7 @@ export default function MissionWorkspacePage() {
       </div>
       <div hidden={tab !== 'loadout'}>
         {/* Uçak tipi değişince taslak sıfırlanır: istasyonlar tipe özgüdür */}
-        <LoadoutTab key={typeId ?? 'none'} {...tabProps} typeDetail={typeDetail} onDirtyChange={dirtyHandlers.loadout} />
+        <LoadoutTab key={typeId ?? 'none'} {...tabProps} typeDetail={typeDetail} active={tab === 'loadout'} onDirtyChange={dirtyHandlers.loadout} />
       </div>
       <div hidden={tab !== 'route'}>
         <RouteTab {...tabProps} catalog={catalog} onDirtyChange={dirtyHandlers.route} />
