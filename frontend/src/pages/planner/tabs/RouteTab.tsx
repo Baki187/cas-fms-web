@@ -2,11 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { plannerApi } from '../../../api/missions'
 import ConfirmDialog from '../../../components/ConfirmDialog'
 import Panel from '../../../components/mission/Panel'
-import PlaceholderBox from '../../../components/mission/PlaceholderBox'
+import LazyMissionMap from '../../../components/map/LazyMissionMap'
+import { routeProps } from '../../../components/map/types'
+import type { MapBase } from '../../../components/map/types'
 import { btnDanger, btnPrimary, btnSecondary, inputBase } from '../../../components/ui'
 import { useDraft } from '../../../hooks/useDraft'
 import { WAYPOINT_TYPE_LABELS } from '../../../types/mission'
-import type { MissionDetail, WaypointType } from '../../../types/mission'
+import type { Calculation, MissionDetail, WaypointType } from '../../../types/mission'
 import type { Catalog, EditTabProps } from './types'
 
 /** Geri Al geçmişinin derinliği (REQ-MSN-07: en az 20 adım). */
@@ -45,6 +47,12 @@ function parseCoord(value: string): number | null {
   return trimmed === '' ? null : Number(trimmed)
 }
 
+/** Harita için: boş veya sayı olmayan girdi → null (çizilmez). */
+function finite(value: string): number | null {
+  const n = parseCoord(value)
+  return n == null || Number.isNaN(n) ? null : n
+}
+
 function coordProblem(label: string, value: string, limit: number, name: string): string | null {
   const n = parseCoord(value)
   if (n == null) return `${label}: ${name} boş`
@@ -80,6 +88,13 @@ function routeWarnings(draft: RouteDraft): string[] {
   return warnings
 }
 
+type MapMode = 'pan' | 'waypoint' | 'zone'
+const MAP_MODES: { key: MapMode; label: string }[] = [
+  { key: 'pan', label: 'Gezin' },
+  { key: 'waypoint', label: 'Nokta Ekle' },
+  { key: 'zone', label: 'Bölge Ekle' },
+]
+
 /** Rota noktaları (REQ-MSN-05), kısıtlı bölgeler (REQ-MSN-06), Geri Al / Temizle (REQ-MSN-07). */
 export default function RouteTab({
   mission,
@@ -89,7 +104,9 @@ export default function RouteTab({
   onDirtyChange,
   onError,
   clearError,
-}: EditTabProps & { catalog: Catalog }) {
+  latest,
+  active,
+}: EditTabProps & { catalog: Catalog; latest: Calculation | null; active: boolean }) {
   const baseline = useMemo(() => toDraft(mission), [mission])
   const { draft, setDraft, dirty, resetOnNextBaseline } = useDraft(baseline)
   const [history, setHistory] = useState<RouteDraft[]>([])
@@ -97,6 +114,12 @@ export default function RouteTab({
   const lastEditKey = useRef<string | null>(null)
   const [confirmClear, setConfirmClear] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [mode, setMode] = useState<MapMode>('pan')
+  const [newType, setNewType] = useState<WaypointType>('TARGET')
+  const [newZoneType, setNewZoneType] = useState(() => String(catalog.threatTypes[0]?.id ?? ''))
+  // Harita sekme ilk açıldığında kurulur: gizli (boyutsuz) kapsayıcıda Leaflet yanlış yakınlaşır
+  const [mapOpened, setMapOpened] = useState(active)
+  if (active && !mapOpened) setMapOpened(true)
 
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange])
 
@@ -177,8 +200,34 @@ export default function RouteTab({
 
   const coordClass = `${inputBase} border-line py-1 font-mono`
 
+  const addWaypoint = (type: WaypointType, lat: number, lon: number) =>
+    change({ ...draft, waypoints: [...draft.waypoints, { type, lat: String(lat), lon: String(lon) }] })
+  const removeWaypoint = (index: number) => change({ ...draft, waypoints: draft.waypoints.filter((_, j) => j !== index) })
+  const removeZone = (index: number) => change({ ...draft, zones: draft.zones.filter((_, j) => j !== index) })
+
+  // Harita tablo ile aynı taslağı okur ve aynı change() üzerinden yazar (Geri Al kapsar)
+  const mapWaypoints = draft.waypoints.map((w) => ({ type: w.type, lat: finite(w.lat), lon: finite(w.lon) }))
+  const mapZones = draft.zones.map((z) => {
+    const type = catalog.threatTypes.find((t) => String(t.id) === z.threatTypeId)
+    return { lat: finite(z.lat), lon: finite(z.lon), name: type?.name ?? null, radiusNm: type?.engagementRadiusNm ?? null }
+  })
+  const editing = readOnly
+    ? undefined
+    : {
+        mode,
+        onMapClick: (lat: number, lon: number) => {
+          if (mode === 'waypoint') addWaypoint(newType, lat, lon)
+          else change({ ...draft, zones: [...draft.zones, { threatTypeId: newZoneType, lat: String(lat), lon: String(lon) }] })
+        },
+        onBaseClick: (base: MapBase) => addWaypoint('BASE', base.latitude, base.longitude),
+        onMoveWaypoint: (i: number, lat: number, lon: number) => setWaypoint(i, { lat: String(lat), lon: String(lon) }),
+        onMoveZone: (i: number, lat: number, lon: number) => setZone(i, { lat: String(lat), lon: String(lon) }),
+        onDeleteWaypoint: removeWaypoint,
+        onDeleteZone: removeZone,
+      }
+
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <div className="grid gap-4 xl:grid-cols-2">
       <div className="min-w-0 space-y-4">
         <Panel title="Rota Noktaları">
           <fieldset disabled={readOnly}>
@@ -297,7 +346,7 @@ export default function RouteTab({
                             <button
                               type="button"
                               data-testid={`waypoint-delete-${seq}`}
-                              onClick={() => change({ ...draft, waypoints: draft.waypoints.filter((_, j) => j !== i) })}
+                              onClick={() => removeWaypoint(i)}
                               className={btnDanger}
                             >
                               Sil
@@ -389,7 +438,7 @@ export default function RouteTab({
                           <button
                             type="button"
                             data-testid={`zone-delete-${n}`}
-                            onClick={() => change({ ...draft, zones: draft.zones.filter((_, j) => j !== i) })}
+                            onClick={() => removeZone(i)}
                             className={btnDanger}
                           >
                             Sil
@@ -424,7 +473,77 @@ export default function RouteTab({
         </div>
       </div>
 
-      <PlaceholderBox testId="map-placeholder" label="Harita — Faz 4" className="min-h-96" />
+      <div className="min-w-0 space-y-2 self-start xl:sticky xl:top-2">
+        <div className="flex flex-wrap items-center gap-2 border border-line bg-panel p-2">
+          {MAP_MODES.map((m) => (
+            <button
+              key={m.key}
+              type="button"
+              data-testid={`map-mode-${m.key}`}
+              aria-pressed={!readOnly && mode === m.key}
+              disabled={readOnly && m.key !== 'pan'}
+              onClick={() => setMode(m.key)}
+              className={(readOnly ? m.key === 'pan' : mode === m.key) ? btnPrimary : btnSecondary}
+            >
+              {m.label}
+            </button>
+          ))}
+          {!readOnly && mode === 'waypoint' && (
+            <select
+              data-testid="map-waypoint-type"
+              aria-label="Eklenecek nokta tipi"
+              value={newType}
+              onChange={(e) => setNewType(e.target.value as WaypointType)}
+              className={`${inputBase} w-auto border-line py-1 text-xs`}
+            >
+              {WAYPOINT_TYPES.map((t) => (
+                <option key={t} value={t}>
+                  {WAYPOINT_TYPE_LABELS[t]}
+                </option>
+              ))}
+            </select>
+          )}
+          {!readOnly && mode === 'zone' && (
+            <select
+              data-testid="map-zone-type"
+              aria-label="Eklenecek bölge tipi"
+              value={newZoneType}
+              onChange={(e) => setNewZoneType(e.target.value)}
+              className={`${inputBase} w-auto border-line py-1 text-xs`}
+            >
+              {catalog.threatTypes.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name} ({t.engagementRadiusNm} NM)
+                </option>
+              ))}
+            </select>
+          )}
+          <span className="flex-1" />
+          <button type="button" data-testid="map-undo" disabled={readOnly || history.length === 0} onClick={undo} className={btnSecondary}>
+            Geri Al
+          </button>
+          <button
+            type="button"
+            data-testid="map-clear"
+            disabled={readOnly || draft.waypoints.length === 0}
+            onClick={() => setConfirmClear(true)}
+            className={btnDanger}
+          >
+            Temizle
+          </button>
+        </div>
+        {mapOpened && (
+          <LazyMissionMap
+            testId="mission-map"
+            waypoints={mapWaypoints}
+            zones={mapZones}
+            bases={catalog.airBases}
+            editing={editing}
+            showCursor
+            {...routeProps(latest, mission.updatedAt, dirty)}
+          />
+        )}
+      </div>
 
       {confirmClear && (
         <ConfirmDialog

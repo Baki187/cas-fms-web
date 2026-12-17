@@ -105,4 +105,10 @@ Modellerde yapılan değişiklikler: **renk ve çıkartmalar değiştirilmiştir
 | `frontend/public/decals/roundel.svg` | [Wikimedia Commons — Roundel of Turkey.svg](https://commons.wikimedia.org/wiki/File:Roundel_of_Turkey.svg), AtilimGunesBaydin | Kamu malı (public domain) |
 | `frontend/public/decals/flag-tr.svg` | Bu proje için resmi oranlara göre çizildi | — |
 
+### Harita
+
+Altlık karoları © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL); atıf haritanın sağ altında gösterilir. Harita kütüphanesi: [Leaflet](https://leafletjs.com/) (BSD-2-Clause) ve react-leaflet. Karolar `tile.openstreetmap.org` adresinden alınır ([kullanım politikası](https://operations.osmfoundation.org/policies/tiles/)); harita için internet gerekir.
+
+### Harici yükler
+
 Harici yüklerin 3D şekilleri gerçek ürün modelleri değildir; uygulama kodunda üretilen genel geometrilerdir.

@@ -9,9 +9,10 @@ import ErrorBanner from '../../components/ErrorBanner'
 import LazyHangar from '../../components/hangar/LazyHangar'
 import { toHangarStations } from '../../components/hangar/stations'
 import LoadingScreen from '../../components/LoadingScreen'
+import LazyMissionMap from '../../components/map/LazyMissionMap'
+import { routeProps } from '../../components/map/types'
 import MissionStatusBadge from '../../components/mission/MissionStatusBadge'
 import Panel from '../../components/mission/Panel'
-import PlaceholderBox from '../../components/mission/PlaceholderBox'
 import ReviewHistory from '../../components/mission/ReviewHistory'
 import WeatherPanel from '../../components/mission/WeatherPanel'
 import { useToast } from '../../context/ToastContext'
@@ -151,6 +152,15 @@ export default function PilotMissionDetailPage() {
         )}
       </section>
 
+      {/* Harita: salt-okunur (REQ-FLOW-05, REQ-ROUTE-04) */}
+      <LazyMissionMap
+        testId="pilot-map"
+        className="h-[70vh] min-h-[28rem]"
+        waypoints={mission.waypoints.map((w) => ({ type: w.type, lat: w.latitude, lon: w.longitude }))}
+        zones={mission.threatSites.map((z) => ({ lat: z.latitude, lon: z.longitude, name: z.threatTypeName, radiusNm: z.engagementRadiusNm }))}
+        {...routeProps(calc, mission.updatedAt, false)}
+      />
+
       {/* Karar / indirme */}
       {mission.status === 'PENDING_REVIEW' && (
         <section data-testid="pilot-review-actions" className="border border-warn bg-panel p-5">
@@ -233,7 +243,6 @@ export default function PilotMissionDetailPage() {
             emptyMessage="Rota noktası yok"
           />
         </Panel>
-        <PlaceholderBox testId="pilot-map-placeholder" label="Harita — Faz 4" className="min-h-64" />
         <Panel title="Yükleme">
           <DataTable
             resource="pilot-loadout"

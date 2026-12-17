@@ -212,7 +212,26 @@ Rota ve Kısıtlı Bölgeler sekmesi (`{sıra}` 1'den başlar):
 | `zone-add-button` | Bölge ekle |
 | `route-warnings` | İstemci tarafı uyarılar (ilk/son nokta Üs değil, Görev Noktası yok, koordinat aralık dışı) |
 | `route-save-button` | Kaydet |
-| `map-placeholder` | "Harita — Faz 4" |
+
+Harita (Rota sekmesinde ve pilot ekranında aynı bileşen):
+
+| testid | Öğe |
+|---|---|
+| `mission-map` | Planlamacı haritası kapsayıcısı (`data-ready`: true / false) |
+| `map-mode-pan`, `map-mode-waypoint`, `map-mode-zone` | Gezin (varsayılan) / Nokta Ekle / Bölge Ekle (`aria-pressed`) |
+| `map-waypoint-type` | Eklenecek nokta tipi (yalnızca Nokta Ekle modunda) |
+| `map-zone-type` | Eklenecek bölge tipi (yalnızca Bölge Ekle modunda) |
+| `map-undo`, `map-clear` | Geri Al / Temizle (tablodakilerle aynı işlev) |
+| `map-fit` | Sığdır |
+| `map-waypoint-{sıra}` | Rota noktası işaretçisi |
+| `map-zone-{sıra}` | Bölge merkezi işaretçisi |
+| `map-base-{icao}` | Katalogdaki üs (yalnızca planlamacı) |
+| `map-cursor-coords` | İmlecin altındaki koordinat (yalnızca planlamacı) |
+| `map-route-stale` | "Rota değişti, yeniden hesaplayın" |
+| `map-route-error` | Rota bulunamadı mesajı |
+| `map-loading`, `map-error` | Harita paketi yükleniyor / açılamadı |
+
+Selenium senaryoları rota/bölge girişini TABLO üzerinden yapar; harita yalnızca görünürlük ve data-ready kontrolü için kullanılır.
 
 Hesap sekmesi:
 
@@ -258,7 +277,7 @@ Gönder sekmesi:
 | `pilot-loadout-table`, `pilot-loadout-row-{istasyonNo}` | Yükleme |
 | `pilot-zone-table`, `pilot-zone-row-{sıra}` | Kısıtlı bölgeler |
 | `pilot-weather`, `pilot-wind-speed`, `pilot-wind-direction`, `pilot-temperature`, `pilot-pressure`, `pilot-warnings` | Hava durumu |
-| `pilot-map-placeholder` | "Harita — Faz 4" |
+| `pilot-map` | Salt-okunur harita (`data-ready`); `map-fit`, `map-waypoint-{sıra}`, `map-zone-{sıra}` |
 | `pilot-hangar` | "Yükleme Görünümü" bölümü (3D, salt-okunur) |
 | `pilot-hangar-toggle` | Bölümü açar / kapatır (`aria-expanded`, varsayılan kapalı) |
 | `review-table`, `review-row-{id}` | İnceleme geçmişi |

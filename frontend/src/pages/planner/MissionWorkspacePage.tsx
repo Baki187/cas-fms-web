@@ -201,7 +201,7 @@ export default function MissionWorkspacePage() {
         <LoadoutTab key={typeId ?? 'none'} {...tabProps} typeDetail={typeDetail} active={tab === 'loadout'} onDirtyChange={dirtyHandlers.loadout} />
       </div>
       <div hidden={tab !== 'route'}>
-        <RouteTab {...tabProps} catalog={catalog} onDirtyChange={dirtyHandlers.route} />
+        <RouteTab {...tabProps} catalog={catalog} latest={latest} active={tab === 'route'} onDirtyChange={dirtyHandlers.route} />
       </div>
       <div hidden={tab !== 'calc'}>
         <CalcTab

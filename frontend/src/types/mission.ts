@@ -72,6 +72,19 @@ export interface Weather {
   fetchedAt: string
 }
 
+export interface GeoPoint {
+  lat: number
+  lon: number
+}
+
+/** Hesaplanan rotanın bir bacağı (REQ-ROUTE-04); rota bulunamadıysa path düz çizgidir. */
+export interface RouteLeg {
+  from: GeoPoint
+  to: GeoPoint
+  lengthNm: number
+  path: GeoPoint[]
+}
+
 export interface Calculation {
   id: number
   calculatedAt: string
@@ -88,6 +101,7 @@ export interface Calculation {
   feasible: boolean
   reasons: Coded[]
   routeFailure: Coded
+  route: RouteLeg[]
   weather: Weather
   fallbackUsed: boolean
   warnings: string[]

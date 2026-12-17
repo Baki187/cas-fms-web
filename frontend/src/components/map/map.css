@@ -1,0 +1,96 @@
+/* Koyu harita: yalnızca altlık karoları süzülür; işaretçiler, kontroller ve atıf etkilenmez. */
+.mission-map .map-tiles {
+  filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.45);
+}
+.mission-map.leaflet-container {
+  background: var(--color-bg);
+  font-family: var(--font-mono);
+}
+.mission-map.map-crosshair,
+.mission-map.map-crosshair .leaflet-interactive {
+  cursor: crosshair;
+}
+
+/* Kontroller, atıf ve tooltip: koyu tema */
+.mission-map .leaflet-bar a,
+.mission-map .leaflet-control-attribution,
+.mission-map .leaflet-tooltip {
+  background: var(--color-panel);
+  border-color: var(--color-line);
+  color: var(--color-fg);
+}
+.mission-map .leaflet-bar a:hover {
+  color: var(--color-accent);
+}
+.mission-map .leaflet-control-attribution a {
+  color: var(--color-fg);
+}
+.mission-map .leaflet-tooltip::before {
+  display: none;
+}
+
+/* DivIcon işaretçileri: dış kutu boş, şekil içteki öğede */
+.map-icon {
+  background: none;
+  border: 0;
+}
+.map-marker {
+  position: relative;
+  display: flex;
+  width: 26px;
+  height: 26px;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0b0d0c;
+}
+.map-marker::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.wp-base::before {
+  inset: 3px;
+  background: #fff;
+  border: 2px solid #0b0d0c;
+}
+.wp-ip::before {
+  background: var(--color-warn);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.wp-ip {
+  padding-top: 7px;
+  height: 19px;
+}
+.wp-target::before {
+  background: var(--color-accent);
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+.zone-center {
+  color: #fff;
+}
+.zone-center::before {
+  inset: 3px;
+  border-radius: 50%;
+  background: var(--color-danger);
+  border: 2px solid #fff;
+}
+/* Üs: küçük sabit işaret + ICAO */
+.base-marker {
+  width: 10px;
+  height: 10px;
+  border: 1px solid #fff;
+  background: #6b7280;
+}
+.base-marker span {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+  color: var(--color-fg);
+  text-shadow: 0 0 3px #000, 0 0 3px #000;
+  white-space: nowrap;
+}
