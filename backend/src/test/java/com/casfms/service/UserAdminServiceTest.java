@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.DisplayName;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -32,10 +34,14 @@ import com.casfms.repository.UserRepository;
 class UserAdminServiceTest {
 
     private static final String ADMIN = "100001";
+    private static final String SUPER_ADMIN = "900001";
+    private static final String LAST_SUPER_ADMIN = "Sistemde en az bir aktif süper yönetici kalmalı";
 
     @Mock private UserRepository userRepository;
     @Mock private AuditLogRepository auditLogRepository;
     @Mock private PasswordEncoder passwordEncoder;
+    @Mock private SessionService sessionService;
+    @Spy private UserPermissionPolicy permissionPolicy; // gerçek kurallar
     @InjectMocks private UserAdminService service;
 
     private static User user(String serviceNumber, Role role) {
@@ -85,10 +91,11 @@ class UserAdminServiceTest {
     @Tag("REQ-USER-01")
     @DisplayName("REQ-USER-01: Aynı sicil no → ConflictException, kayıt yapılmaz")
     void duplicateServiceNumberIsRejected() {
+        when(userRepository.findByServiceNumber(ADMIN)).thenReturn(Optional.of(user(ADMIN, Role.ADMIN)));
         when(userRepository.existsByServiceNumber("200001")).thenReturn(true);
         var request = new UserCreateRequest("200001", "Yeni Kullanıcı", "Ütğm.", Role.PILOT, "Test1234!");
 
-        assertThatThrownBy(() -> service.create(request))
+        assertThatThrownBy(() -> service.create(request, ADMIN))
             .isInstanceOf(ConflictException.class)
             .hasMessage("Bu sicil numarası zaten kayıtlı");
 
@@ -99,14 +106,82 @@ class UserAdminServiceTest {
     @Tag("REQ-USER-01")
     @DisplayName("REQ-USER-01: Yeni kullanıcının parolası encoder'dan geçirilerek kaydedilir")
     void passwordIsEncodedBeforeSave() {
+        when(userRepository.findByServiceNumber(ADMIN)).thenReturn(Optional.of(user(ADMIN, Role.ADMIN)));
         when(passwordEncoder.encode("Test1234!")).thenReturn("hash");
         when(userRepository.save(any(User.class))).thenAnswer(call -> call.getArgument(0));
 
-        service.create(new UserCreateRequest("400001", "Yeni Kullanıcı", "Ütğm.", Role.PILOT, "Test1234!"));
+        service.create(new UserCreateRequest("400001", "Yeni Kullanıcı", "Ütğm.", Role.PILOT, "Test1234!"), ADMIN);
 
         ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(saved.capture());
         verify(passwordEncoder).encode("Test1234!");
         assertThat(saved.getValue().getPasswordHash()).isEqualTo("hash");
+    }
+
+    /**
+     * Sınır değer (REQ-USER-05): aktif SUPER_ADMIN sayısı 1 → reddedilir, 2 → izin verilir.
+     * Hedef (id 9) aktif bir SUPER_ADMIN'dir ve sayıya dahildir. İşlemi yapan başka bir süper yöneticidir ki
+     * "kendi hesabı" kuralı devreye girmesin.
+     */
+    private User superAdminTarget(int activeSuperAdmins) {
+        User target = user("900002", Role.SUPER_ADMIN);
+        User actor = user(SUPER_ADMIN, Role.SUPER_ADMIN);
+        when(userRepository.findById(9L)).thenReturn(Optional.of(target));
+        when(userRepository.findByServiceNumber(SUPER_ADMIN)).thenReturn(Optional.of(actor));
+        when(userRepository.findByRoleAndActiveTrueOrderById(Role.SUPER_ADMIN))
+            .thenReturn(List.of(target, actor).subList(0, activeSuperAdmins));
+        return target;
+    }
+
+    @Test
+    @Tag("REQ-USER-05")
+    @DisplayName("REQ-USER-05: Aktif SUPER_ADMIN sayısı 1 iken askıya alma → BusinessRuleException (422)")
+    void lastSuperAdminCannotBeSuspended() {
+        User target = superAdminTarget(1);
+
+        assertThatThrownBy(() -> service.changeStatus(9L, false, SUPER_ADMIN))
+            .isInstanceOf(BusinessRuleException.class)
+            .hasMessage(LAST_SUPER_ADMIN);
+
+        assertThat(target.isActive()).isTrue();
+        verify(auditLogRepository, never()).save(any());
+    }
+
+    @Test
+    @Tag("REQ-USER-05")
+    @DisplayName("REQ-USER-05: Aktif SUPER_ADMIN sayısı 2 iken askıya alma → izin var")
+    void oneOfTwoSuperAdminsCanBeSuspended() {
+        User target = superAdminTarget(2);
+
+        service.changeStatus(9L, false, SUPER_ADMIN);
+
+        assertThat(target.isActive()).isFalse();
+        verify(auditLogRepository).save(any());
+    }
+
+    @Test
+    @Tag("REQ-USER-05")
+    @DisplayName("REQ-USER-05: Aktif SUPER_ADMIN sayısı 1 iken rol düşürme → BusinessRuleException (422)")
+    void lastSuperAdminCannotBeDemoted() {
+        User target = superAdminTarget(1);
+
+        assertThatThrownBy(() -> service.changeRole(9L, Role.ADMIN, SUPER_ADMIN))
+            .isInstanceOf(BusinessRuleException.class)
+            .hasMessage(LAST_SUPER_ADMIN);
+
+        assertThat(target.getRole()).isEqualTo(Role.SUPER_ADMIN);
+        verify(auditLogRepository, never()).save(any());
+    }
+
+    @Test
+    @Tag("REQ-USER-05")
+    @DisplayName("REQ-USER-05: Aktif SUPER_ADMIN sayısı 2 iken rol düşürme → izin var")
+    void oneOfTwoSuperAdminsCanBeDemoted() {
+        User target = superAdminTarget(2);
+
+        service.changeRole(9L, Role.ADMIN, SUPER_ADMIN);
+
+        assertThat(target.getRole()).isEqualTo(Role.ADMIN);
+        verify(auditLogRepository).save(any());
     }
 }

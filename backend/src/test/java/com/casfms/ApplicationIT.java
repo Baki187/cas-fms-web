@@ -28,13 +28,13 @@ class ApplicationIT {
     private TestRestTemplate restTemplate;
 
     @Test
-    @DisplayName("Uygulama gerçek Postgres'e bağlanarak ayağa kalkar ve Flyway migration'larını (V1–V6) uygular")
+    @DisplayName("Uygulama gerçek Postgres'e bağlanarak ayağa kalkar ve Flyway migration'larını (V1–V7) uygular")
     void contextLoadsWithRealPostgres() throws Exception {
         try (var connection = dataSource.getConnection()) {
             assertThat(connection.getMetaData().getDatabaseProductName()).isEqualTo("PostgreSQL");
         }
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("6");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("7");
         assertThat(flyway.info().pending()).isEmpty();
 
         var response = restTemplate.getForEntity("/api/health", String.class);

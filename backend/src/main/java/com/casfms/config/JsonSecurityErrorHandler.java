@@ -18,7 +18,7 @@ import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * Güvenlik filtresinden dönen hataları HTML yerine JSON olarak yazar (REQ-AUTH-03):
- * oturum yok → 401, yetkisiz rol veya geçersiz CSRF → 403.
+ * oturum yok → 401, yetkisiz rol veya geçersiz CSRF → 403. Bakım modu yanıtı (503) da aynı biçimde yazılır.
  */
 class JsonSecurityErrorHandler implements AuthenticationEntryPoint, AccessDeniedHandler {
 
@@ -43,7 +43,7 @@ class JsonSecurityErrorHandler implements AuthenticationEntryPoint, AccessDenied
         write(response, HttpStatus.FORBIDDEN, message);
     }
 
-    private void write(HttpServletResponse response, HttpStatus status, String message) throws IOException {
+    void write(HttpServletResponse response, HttpStatus status, String message) throws IOException {
         response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");

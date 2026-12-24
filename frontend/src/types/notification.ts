@@ -6,3 +6,12 @@ export interface Notification {
   read: boolean
   createdAt: string
 }
+
+/** Sayfalı yanıt; page 0'dan başlar. */
+export interface NotificationPage {
+  items: Notification[]
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
+}

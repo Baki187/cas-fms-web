@@ -6,23 +6,29 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.casfms.domain.Role;
 import com.casfms.dto.LoginRequest;
 import com.casfms.dto.UserResponse;
+import com.casfms.exception.MaintenanceException;
 import com.casfms.repository.UserRepository;
 
 /**
- * Giriş iş mantığı. Hatalı bilgide BadCredentialsException, askıdaki hesapta DisabledException fırlar;
- * bunlar GlobalExceptionHandler'da 401 / 403'e çevrilir.
+ * Giriş iş mantığı. Hatalı bilgide BadCredentialsException, askıdaki hesapta DisabledException,
+ * bakım modunda (SUPER_ADMIN dışında) MaintenanceException fırlar; bunlar GlobalExceptionHandler'da
+ * 401 / 403 / 503'e çevrilir. Bakım kontrolü paroladan sonradır: yanlış parola her zaman 401 alır.
  */
 @Service
 public class AuthService {
 
     private final AuthenticationManager authenticationManager;
     private final UserRepository userRepository;
+    private final SystemSettingCache settings;
 
-    public AuthService(AuthenticationManager authenticationManager, UserRepository userRepository) {
+    public AuthService(AuthenticationManager authenticationManager, UserRepository userRepository,
+                       SystemSettingCache settings) {
         this.authenticationManager = authenticationManager;
         this.userRepository = userRepository;
+        this.settings = settings;
     }
 
     public record LoginResult(Authentication authentication, UserResponse user) {
@@ -32,7 +38,11 @@ public class AuthService {
     public LoginResult login(LoginRequest request) {
         Authentication authentication = authenticationManager.authenticate(
             UsernamePasswordAuthenticationToken.unauthenticated(request.serviceNumber(), request.password()));
-        return new LoginResult(authentication, findUser(authentication.getName()));
+        UserResponse user = findUser(authentication.getName());
+        if (user.role() != Role.SUPER_ADMIN && settings.isMaintenanceMode()) {
+            throw new MaintenanceException();
+        }
+        return new LoginResult(authentication, user);
     }
 
     @Transactional(readOnly = true)

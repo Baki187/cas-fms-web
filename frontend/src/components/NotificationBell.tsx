@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { errorMessage } from '../api/client'
-import { notificationsApi } from '../api/notifications'
+import { notificationsApi, onNotificationsChanged } from '../api/notifications'
 import type { Notification } from '../types/notification'
-import { formatDateTime } from '../utils/format'
+import NotificationRow from './NotificationRow'
 
 const POLL_INTERVAL_MS = 30_000
 
-/** Üst çubuktaki bildirim zili: okunmamış sayı (30 sn'de bir yenilenir) + açılır liste. */
+/** Üst çubuktaki bildirim zili: okunmamış sayı (30 sn'de bir yenilenir) + en yeni bildirimlerin açılır listesi. */
 export default function NotificationBell() {
   const [count, setCount] = useState(0)
   const [open, setOpen] = useState(false)
@@ -24,7 +25,7 @@ export default function NotificationBell() {
 
   const refreshList = useCallback(async () => {
     try {
-      setItems(await notificationsApi.list())
+      setItems((await notificationsApi.list()).items)
       setError(null)
     } catch (e) {
       setError(errorMessage(e))
@@ -36,6 +37,16 @@ export default function NotificationBell() {
     const timer = window.setInterval(() => void refreshCount(), POLL_INTERVAL_MS)
     return () => window.clearInterval(timer)
   }, [refreshCount])
+
+  // Okundu bilgisi burada veya Bildirimler sayfasında değişince sayaç ve açık liste yenilenir
+  useEffect(
+    () =>
+      onNotificationsChanged(() => {
+        void refreshCount()
+        if (open) void refreshList()
+      }),
+    [open, refreshCount, refreshList],
+  )
 
   // Liste açıkken dışarı tıklanınca kapanır
   useEffect(() => {
@@ -59,7 +70,6 @@ export default function NotificationBell() {
     if (item.read) return
     try {
       await notificationsApi.markRead(item.id)
-      await Promise.all([refreshList(), refreshCount()])
     } catch (e) {
       setError(errorMessage(e))
     }
@@ -67,9 +77,7 @@ export default function NotificationBell() {
 
   async function markAllRead() {
     try {
-      const result = await notificationsApi.markAllRead()
-      setCount(result.count)
-      await refreshList()
+      await notificationsApi.markAllRead()
     } catch (e) {
       setError(errorMessage(e))
     }
@@ -125,22 +133,22 @@ export default function NotificationBell() {
               </li>
             )}
             {items?.map((item) => (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  data-testid={`notification-item-${item.id}`}
-                  data-read={item.read ? 'true' : 'false'}
-                  onClick={() => markRead(item)}
-                  className={`block w-full border-b border-line px-4 py-2 text-left last:border-b-0 hover:bg-bg ${
-                    item.read ? 'text-muted' : 'border-l-2 border-l-warn text-fg'
-                  }`}
-                >
-                  <span className="block text-sm">{item.message}</span>
-                  <span className="font-mono text-[11px] text-muted">{formatDateTime(item.createdAt)}</span>
-                </button>
-              </li>
+              <NotificationRow
+                key={item.id}
+                item={item}
+                testId={`notification-item-${item.id}`}
+                onClick={() => markRead(item)}
+              />
             ))}
           </ul>
+          <Link
+            to="/notifications"
+            data-testid="notification-see-all"
+            onClick={() => setOpen(false)}
+            className="block border-t border-line px-4 py-2 text-center font-mono text-xs text-accent hover:underline"
+          >
+            Tümünü gör
+          </Link>
         </div>
       )}
     </div>

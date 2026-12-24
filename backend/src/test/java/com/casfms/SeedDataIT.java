@@ -1,6 +1,7 @@
 package com.casfms;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.DisplayName;
@@ -16,6 +17,7 @@ import com.casfms.domain.AircraftType;
 import com.casfms.domain.Hardpoint;
 import com.casfms.domain.Munition;
 import com.casfms.domain.Role;
+import com.casfms.domain.SystemSetting;
 import com.casfms.domain.User;
 import com.casfms.repository.AirBaseRepository;
 import com.casfms.repository.AircraftRepository;
@@ -24,11 +26,12 @@ import com.casfms.repository.HardpointCompatibilityRepository;
 import com.casfms.repository.HardpointRepository;
 import com.casfms.repository.MunitionRepository;
 import com.casfms.repository.SquadronRepository;
+import com.casfms.repository.SystemSettingRepository;
 import com.casfms.repository.ThreatTypeRepository;
 import com.casfms.repository.UserRepository;
 
 /**
- * Integration test (Failsafe, gerçek PostgreSQL): Flyway V3 başlangıç verisinin doğruluğu.
+ * Integration test (Failsafe, gerçek PostgreSQL): Flyway başlangıç verisinin (V3, V7) doğruluğu.
  * Beklenen değerler docs/seed-data.md tablolarından alınmıştır.
  * Her test @Transactional: sonunda geri alınır, veritabanı kirlenmez.
  */
@@ -45,6 +48,7 @@ class SeedDataIT {
     @Autowired private HardpointCompatibilityRepository compatibilityRepository;
     @Autowired private ThreatTypeRepository threatTypeRepository;
     @Autowired private UserRepository userRepository;
+    @Autowired private SystemSettingRepository systemSettingRepository;
 
     @Test
     @DisplayName("Başlangıç verisi: her tablodaki kayıt sayısı beklendiği gibi")
@@ -57,7 +61,8 @@ class SeedDataIT {
         assertThat(hardpointRepository.count()).isEqualTo(23);
         assertThat(munitionRepository.count()).isEqualTo(8);
         assertThat(threatTypeRepository.count()).isEqualTo(4);
-        assertThat(userRepository.count()).isEqualTo(6);
+        assertThat(userRepository.count()).isEqualTo(7);
+        assertThat(systemSettingRepository.count()).isEqualTo(3);
 
         // Uyumluluk sayısı:
         //   F-16 düzeni (istasyon: mühimmat sayısı)
@@ -114,6 +119,19 @@ class SeedDataIT {
         duplicate.setRole(Role.PILOT);
 
         assertThrows(DataIntegrityViolationException.class, () -> userRepository.saveAndFlush(duplicate));
+    }
+
+    @Test
+    @Tag("REQ-SYS-01")
+    @Tag("REQ-SYS-02")
+    @DisplayName("REQ-SYS-01, REQ-SYS-02: Sistem ayarları kapalı ve boş başlar")
+    void systemSettingsStartInactive() {
+        assertThat(systemSettingRepository.findAllByOrderByKey())
+            .extracting(SystemSetting::getKey, SystemSetting::getValue)
+            .containsExactly(
+                tuple("announcement_active", "false"),
+                tuple("announcement_text", ""),
+                tuple("maintenance_mode", "false"));
     }
 
     @Test

@@ -8,20 +8,28 @@ import ProtectedRoute from './components/ProtectedRoute'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { ToastProvider } from './context/ToastContext'
 import LoginPage from './pages/LoginPage'
+import NotificationsPage from './pages/NotificationsPage'
+import ProfilePage from './pages/ProfilePage'
 import UnauthorizedPage from './pages/UnauthorizedPage'
+import AdminDashboardPage from './pages/admin/AdminDashboardPage'
 import AircraftTypesPage from './pages/admin/AircraftTypesPage'
 import AuditLogsPage from './pages/admin/AuditLogsPage'
 import FleetPage from './pages/admin/FleetPage'
 import MunitionsPage from './pages/admin/MunitionsPage'
 import UsersPage from './pages/admin/UsersPage'
 import ZoneTypesPage from './pages/admin/ZoneTypesPage'
+import PilotDashboardPage from './pages/pilot/PilotDashboardPage'
 import PilotMissionDetailPage from './pages/pilot/PilotMissionDetailPage'
 import PilotMissionListPage from './pages/pilot/PilotMissionListPage'
 import MissionListPage from './pages/planner/MissionListPage'
 import MissionWorkspacePage from './pages/planner/MissionWorkspacePage'
+import PlannerDashboardPage from './pages/planner/PlannerDashboardPage'
+import AdminAccountsPage from './pages/super-admin/AdminAccountsPage'
+import SuperAdminDashboardPage from './pages/super-admin/SuperAdminDashboardPage'
+import SystemSettingsPage from './pages/super-admin/SystemSettingsPage'
 import { ROLE_HOME } from './types/auth'
 
-/** "/" → giriş yapılmışsa kendi ana sayfası, değilse /login. */
+/** Kök adresler → giriş yapılmışsa kullanıcının kendi panosu, değilse /login. */
 function RootRedirect() {
   const { user, loading } = useAuth()
   if (loading) {
@@ -43,9 +51,21 @@ createRoot(document.getElementById('root')!).render(
             <Route element={<ProtectedRoute />}>
               <Route element={<AppLayout />}>
                 <Route path="/unauthorized" element={<UnauthorizedPage />} />
+                <Route path="/profile" element={<ProfilePage />} />
+                <Route path="/notifications" element={<NotificationsPage />} />
 
+                <Route element={<ProtectedRoute roles={['SUPER_ADMIN']} />}>
+                  <Route path="/super-admin" element={<RootRedirect />} />
+                  <Route path="/super-admin/dashboard" element={<SuperAdminDashboardPage />} />
+                  <Route path="/super-admin/admins" element={<AdminAccountsPage />} />
+                  <Route path="/super-admin/settings" element={<SystemSettingsPage />} />
+                </Route>
+                {/* Pano role özeldir: SUPER_ADMIN'in kendi panosu vardır (REQ-DASH-02) */}
                 <Route element={<ProtectedRoute roles={['ADMIN']} />}>
-                  <Route path="/admin" element={<Navigate to="/admin/users" replace />} />
+                  <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+                </Route>
+                <Route element={<ProtectedRoute roles={['ADMIN', 'SUPER_ADMIN']} />}>
+                  <Route path="/admin" element={<RootRedirect />} />
                   <Route path="/admin/users" element={<UsersPage />} />
                   <Route path="/admin/audit-logs" element={<AuditLogsPage />} />
                   <Route path="/admin/munitions" element={<MunitionsPage />} />
@@ -54,12 +74,14 @@ createRoot(document.getElementById('root')!).render(
                   <Route path="/admin/zone-types" element={<ZoneTypesPage />} />
                 </Route>
                 <Route element={<ProtectedRoute roles={['PLANNER']} />}>
-                  <Route path="/planner" element={<Navigate to="/planner/missions" replace />} />
+                  <Route path="/planner" element={<RootRedirect />} />
+                  <Route path="/planner/dashboard" element={<PlannerDashboardPage />} />
                   <Route path="/planner/missions" element={<MissionListPage />} />
                   <Route path="/planner/missions/:id" element={<MissionWorkspacePage />} />
                 </Route>
                 <Route element={<ProtectedRoute roles={['PILOT']} />}>
-                  <Route path="/pilot" element={<Navigate to="/pilot/missions" replace />} />
+                  <Route path="/pilot" element={<RootRedirect />} />
+                  <Route path="/pilot/dashboard" element={<PilotDashboardPage />} />
                   <Route path="/pilot/missions" element={<PilotMissionListPage />} />
                   <Route path="/pilot/missions/:id" element={<PilotMissionDetailPage />} />
                 </Route>

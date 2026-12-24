@@ -12,7 +12,7 @@ import com.casfms.repository.UserRepository;
  * Spring Security için kullanıcı yükleyici (REQ-AUTH-01, REQ-AUTH-02, REQ-AUTH-03).
  * - Kullanıcı sicil numarasıyla bulunur.
  * - active = false ise hesap devre dışı (disabled) sayılır.
- * - Rol, "ROLE_ADMIN" / "ROLE_PLANNER" / "ROLE_PILOT" yetkisine çevrilir.
+ * - Rol, "ROLE_SUPER_ADMIN" / "ROLE_ADMIN" / "ROLE_PLANNER" / "ROLE_PILOT" yetkisine çevrilir.
  */
 @Service
 public class AppUserDetailsService implements UserDetailsService {

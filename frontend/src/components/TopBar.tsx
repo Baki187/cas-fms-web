@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { ROLE_LABELS } from '../types/auth'
 import NotificationBell from './NotificationBell'
@@ -24,9 +24,11 @@ export default function TopBar() {
       <div className="flex items-center gap-6">
         <NotificationBell />
         <div className="text-right">
-          <div data-testid="current-user" className="text-sm text-fg">
-            {user.rank} {user.fullName}
-          </div>
+          <Link to="/profile" data-testid="nav-profile" title="Profilim" className="text-sm text-fg hover:text-accent hover:underline">
+            <span data-testid="current-user">
+              {user.rank} {user.fullName}
+            </span>
+          </Link>
           <div data-testid="current-role" className="font-mono text-xs uppercase tracking-wider text-muted">
             {ROLE_LABELS[user.role]}
           </div>

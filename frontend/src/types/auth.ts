@@ -1,4 +1,4 @@
-export type Role = 'ADMIN' | 'PLANNER' | 'PILOT'
+export type Role = 'SUPER_ADMIN' | 'ADMIN' | 'PLANNER' | 'PILOT'
 
 export interface CurrentUser {
   id: number
@@ -15,14 +15,16 @@ export interface LoginRequest {
 
 /** Arayüzde gösterilen Türkçe rol adları. */
 export const ROLE_LABELS: Record<Role, string> = {
-  ADMIN: 'Sistem Yöneticisi',
+  SUPER_ADMIN: 'Süper Yönetici',
+  ADMIN: 'Yönetici',
   PLANNER: 'Planlama Subayı',
   PILOT: 'Pilot',
 }
 
-/** Her rolün giriş sonrası ana sayfası. */
+/** Her rolün giriş sonrası ana sayfası: kendi panosu (REQ-DASH-01). */
 export const ROLE_HOME: Record<Role, string> = {
-  ADMIN: '/admin',
-  PLANNER: '/planner',
-  PILOT: '/pilot',
+  SUPER_ADMIN: '/super-admin/dashboard',
+  ADMIN: '/admin/dashboard',
+  PLANNER: '/planner/dashboard',
+  PILOT: '/pilot/dashboard',
 }

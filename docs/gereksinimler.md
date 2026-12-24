@@ -12,11 +12,15 @@
 |---|---|---|
 | REQ-AUTH-01 [P] | Kullanıcı askeri sicil numarası ve parola ile giriş yapar. | Sicil no 6–10 haneli rakamdan oluşur. Doğru bilgiyle giriş başarılı; yanlış bilgide "Sicil numarası veya parola hatalı" mesajı. |
 | REQ-AUTH-02 [P] | Askıya alınmış kullanıcı giriş yapamaz. | Doğru parolayla bile giriş reddedilir; mesaj: "Hesap askıya alınmış". |
-| REQ-AUTH-03 [P] | Üç rol vardır: PLANNER (Görev Planlama Subayı), PILOT (Pilot/Silah Sistem Subayı), ADMIN (Taktik Sistem Yöneticisi). Her rol yalnızca kendi ekranlarına ve API uçlarına erişir. | Yetkisiz uç çağrısı 403 döner; yetkisiz sayfa erişimi giriş/yetkisiz sayfasına yönlendirir. |
+| REQ-AUTH-03 [P] | Temel roller (dördüncü rol ve yetki sırası: REQ-AUTH-05): PLANNER (Görev Planlama Subayı), PILOT (Pilot/Silah Sistem Subayı), ADMIN (Taktik Sistem Yöneticisi). Her rol yalnızca kendi ekranlarına ve API uçlarına erişir. | Yetkisiz uç çağrısı 403 döner; yetkisiz sayfa erişimi giriş/yetkisiz sayfasına yönlendirir. |
 | REQ-AUTH-04 [P] | Parolalar BCrypt ile hash'lenerek saklanır. | Veritabanında düz metin parola bulunmaz. |
+| REQ-AUTH-05 [P] | Dört rol vardır, yetki sırasına göre: SUPER_ADMIN (Süper Yönetici) > ADMIN (Yönetici) > PLANNER (Planlama Subayı), PILOT (Pilot). | SUPER_ADMIN, ADMIN'in tüm ekran ve uçlarına da erişir (tek istisna yönetici panosu: panolar role özeldir, REQ-DASH-02); `/api/super-admin/**` yalnızca SUPER_ADMIN'e açıktır, diğer roller 403 alır. |
 | REQ-USER-01 [P] | ADMIN yeni kullanıcı ekler. | Sicil no benzersizdir; tekrarında hata. Parola en az 8 karakter. |
-| REQ-USER-02 [P] | ADMIN kullanıcının rolünü değiştirir. | Her rol değişikliği `AuditLog`'a (kim, kimin, eski rol, yeni rol, zaman) yazılır. |
-| REQ-USER-03 [P] | ADMIN kullanıcıyı askıya alır / yeniden etkinleştirir. | ADMIN kendi hesabını askıya alamaz. İşlem `AuditLog`'a yazılır. |
+| REQ-USER-02 [P] | ADMIN kullanıcının rolünü değiştirir. | Her rol değişikliği `AuditLog`'a (kim, kimin, eski rol, yeni rol, zaman) yazılır. Kullanıcının açık oturumları hemen sonlandırılır: sonraki isteği 401 alır, yeniden girişte yeni rolü geçerlidir. |
+| REQ-USER-03 [P] | ADMIN kullanıcıyı askıya alır / yeniden etkinleştirir. | ADMIN kendi hesabını askıya alamaz. İşlem `AuditLog`'a yazılır. Askıya alınan kullanıcının açık oturumları hemen sonlandırılır: sonraki isteği 401 alır. |
+| REQ-USER-04 [P] | ADMIN yalnızca PLANNER ve PILOT kullanıcılarını yönetebilir (ekleme, rol değiştirme, askıya alma). ADMIN veya SUPER_ADMIN kullanıcılar üzerinde işlem yapamaz ve kimseye ADMIN / SUPER_ADMIN rolü veremez. SUPER_ADMIN tüm kullanıcıları yönetir. | Yetkisiz hedef: 403 "Bu kullanıcı üzerinde yetkiniz yok"; yetkisiz rol: 403 "Bu rolü atama yetkiniz yok". ADMIN, denetim kayıtlarından yalnızca hedefi PLANNER veya PILOT olanları görür. |
+| REQ-USER-05 [P] | Sistemde her zaman en az bir aktif SUPER_ADMIN bulunur. Son aktif SUPER_ADMIN askıya alınamaz ve rolü düşürülemez. | 422 "Sistemde en az bir aktif süper yönetici kalmalı". |
+| REQ-USER-06 [P] | Kullanıcı kendi parolasını değiştirir: mevcut parola doğru olmalı, yeni parola en az 8 karakter olmalı ve mevcut paroladan farklı olmalı. | Kural ihlali 400 ve ilgili alanın mesajı: "Mevcut parola hatalı", "Parola en az 8 karakter olmalıdır", "Yeni parola mevcut paroladan farklı olmalıdır", "Parolalar eşleşmiyor". Değişiklik `AuditLog`'a yazılır (PASSWORD_CHANGED, parola değeri olmadan). Kullanıcının diğer açık oturumları sonlandırılır (sonraki istekleri 401), mevcut oturumu devam eder. |
 
 ## 2. Envanter Yönetimi — ADMIN (INV)
 
@@ -92,6 +96,7 @@ Durumlar: **DRAFT → PENDING_REVIEW → APPROVED** veya **REVISION_REQUESTED �
 | REQ-FLOW-04 [P] | APPROVED görev değiştirilemez ve silinemez. | — |
 | REQ-FLOW-05 [P] | Pilot görev ekranına giriş sonrası en fazla 3 tıklamayla ulaşır; rota, yakıt eşikleri ve tehditler tek ekranda görünür. | Selenium testiyle doğrulanır. |
 | REQ-NOTIF-01 [P] | Görev pilota gönderildiğinde pilota, revizyon istendiğinde planlamacıya bildirim oluşur. | Okunmamış bildirim sayısı üst menüde görünür. |
+| REQ-NOTIF-02 [P] | Kullanıcı tüm bildirimlerini sayfalı olarak görür, okunmuş/okunmamış diye filtreler. | Sayfa başına 20 kayıt, yeniden eskiye; toplam kayıt ve sayfa sayısı gösterilir. Yalnızca kendi bildirimleri. |
 
 ## 8. Görsel Modüller (VIS)
 
@@ -107,9 +112,24 @@ Durumlar: **DRAFT → PENDING_REVIEW → APPROVED** veya **REVISION_REQUESTED �
 |---|---|---|
 | REQ-KNEE-01 [S] | Pilot APPROVED görevi tek tuşla PDF (kneeboard) olarak indirir: rota noktaları, yükleme, yakıt değerleri (sefer, rezerv, bingo, joker), tehditler. | APPROVED olmayan görev için PDF üretilmez. PDF şifreleme kapsam dışı (ileri aşama). |
 
+## 10. Sistem Ayarları — SUPER_ADMIN (SYS)
+
+| ID | Gereksinim | Kabul kriteri |
+|---|---|---|
+| REQ-SYS-01 [P] | SUPER_ADMIN sistem duyurusu yayınlar; duyuru aktifken giriş yapmış tüm kullanıcıların ekranının üstünde görünür. | Metin en fazla 200 karakter. Duyuru aktif değilse bant görünmez. |
+| REQ-SYS-02 [P] | SUPER_ADMIN bakım modunu açıp kapatır. Bakım modu açıkken SUPER_ADMIN dışındaki kullanıcılar giriş yapamaz ve API çağrıları reddedilir. | 503 "Sistem bakımda. Lütfen daha sonra tekrar deneyin." İstisnalar: `/api/health`, `/api/auth/logout`, `/api/auth/me`. Bakım modu açılınca SUPER_ADMIN dışındaki açık oturumlar sonlandırılır (sonraki istek 401 veya 503). |
+| REQ-SYS-03 [P] | Her ayar değişikliği `AuditLog`'a yazılır. | Kayıtta kim, hangi ayar, eski değer, yeni değer ve zaman bulunur (SETTING_CHANGED). |
+
+## 11. Panolar (DASH)
+
+| ID | Gereksinim | Kabul kriteri |
+|---|---|---|
+| REQ-DASH-01 [P] | Her rolün bir özet panosu vardır; giriş sonrası kullanıcı kendi panosuna yönlendirilir. | Kök adresler (`/`, `/super-admin`, `/admin`, `/planner`, `/pilot`) kullanıcının kendi panosunu açar. Kartlar ve liste öğeleri ilgili sayfaya bağlantı verir. |
+| REQ-DASH-02 [P] | Pano verileri veritabanından anlık hesaplanır; kullanıcı yalnızca kendi rolünün panosuna erişir. | Başka rolün pano ucu 403 döner; SUPER_ADMIN için de geçerlidir. ADMIN panosundaki denetim kayıtları REQ-USER-04'teki görünürlük kuralına uyar. |
+
 ---
 
-## 10. Kapsam Dışı [D]
+## 12. Kapsam Dışı [D]
 
 - 3D/2D harita sunucusu, 1 m/piksel çözünürlük, 300 ms harita tepki süresi
 - Çevrimdışı (offline-first) çalışma ve yerel önbellek
@@ -120,7 +140,7 @@ Durumlar: **DRAFT → PENDING_REVIEW → APPROVED** veya **REVISION_REQUESTED �
 - Tablet/dokunmatik özel arayüz (masaüstü öncelikli, duyarlı tasarım yeterli)
 - Uçuş simülasyonu, aviyonik entegrasyon
 
-## 11. Kaynak Belgelerdeki Çelişkiler ve Alınan Kararlar
+## 13. Kaynak Belgelerdeki Çelişkiler ve Alınan Kararlar
 
 | # | Çelişki | Karar |
 |---|---|---|

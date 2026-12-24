@@ -11,7 +11,7 @@
 ### Backend — `backend/`
 - Java 21, Spring Boot 3, Maven
 - Spring Web, Spring Data JPA, Bean Validation
-- Spring Security: **oturum (session) tabanlı giriş**, 3 rol, BCrypt. JWT yok.
+- Spring Security: **oturum (session) tabanlı giriş**, 4 rol, BCrypt. JWT yok.
 - PostgreSQL + Flyway (şema sürümleme + kurgusal başlangıç verisi)
 - springdoc-openapi (Swagger UI — AI Agent API'yi buradan okur)
 - OpenPDF (kneeboard)
@@ -53,12 +53,12 @@
 
 ---
 
-## 3. Veri Modeli — 18 Entity
+## 3. Veri Modeli — 19 Entity
 
 | # | Entity | Türkçe | Temel alanlar |
 |---|---|---|---|
 | 1 | `User` | Kullanıcı | serviceNumber (sicil no), passwordHash, fullName, rank, role, active |
-| 2 | `AuditLog` | Denetim kaydı | actor, action, targetUser, oldValue, newValue, createdAt |
+| 2 | `AuditLog` | Denetim kaydı | actor, action, targetUser, settingKey, oldValue, newValue, createdAt |
 | 3 | `Notification` | Bildirim | recipient, mission, message, read, createdAt |
 | 4 | `AirBase` | Üs | name, icaoCode, latitude, longitude |
 | 5 | `Squadron` | Filo | name, airBase |
@@ -75,6 +75,7 @@
 | 16 | `WeatherSnapshot` | Hava durumu kaydı | windSpeedKt, windDirectionDeg, temperatureC, pressureHpa, fetchedAt, fallbackUsed |
 | 17 | `FuelCalculation` | Yakıt hesabı | mission, weatherSnapshot, totalDragIndex, grossWeightLb, fuelFlow, tripFuelLb, reserveFuelLb, requiredFuelLb, bingoFuelLb, jokerFuelLb, routeLengthNm, feasible, reasons, calculatedAt |
 | 18 | `MissionReview` | Görev incelemesi | mission, pilot, decision (APPROVE / REVISION), note, createdAt |
+| 19 | `SystemSetting` | Sistem ayarı | key, value, updatedBy, updatedAt |
 
 Başlangıç verisi (Flyway): 2 üs, 3 filo, 3 uçak tipi (F-16C Blok 50, F-16D Blok 40, F-4E 2020), 6 uçak, tiplere göre istasyonlar, ~8 mühimmat (Mk-82, Mk-84, GBU-12, hedefleme podu, EW podu, karşı tedbir vb.), 4 SAM tipi, her rolden demo kullanıcılar. **Tüm sayısal değerler kurgusaldır.**
 

@@ -57,6 +57,19 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return error(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
     }
 
+    /** Kuralı isteğin başka bir parçasına bağlı alan hatası → Bean Validation ile aynı biçim. */
+    @ExceptionHandler(InvalidFieldException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidField(InvalidFieldException ex) {
+        return ResponseEntity.badRequest()
+            .body(new ErrorResponse(400, INVALID_REQUEST, Map.of(ex.getField(), ex.getMessage())));
+    }
+
+    /** Bakım modunda giriş → 503 (REQ-SYS-02). Diğer çağrılar için bkz. MaintenanceModeFilter. */
+    @ExceptionHandler(MaintenanceException.class)
+    public ResponseEntity<ErrorResponse> handleMaintenance(MaintenanceException ex) {
+        return error(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+    }
+
     /** Yedek: servis kontrollerinden kaçan veritabanı kısıtı ihlali (örn. eşzamanlı istek). */
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorResponse> handleDataIntegrity(DataIntegrityViolationException ex) {

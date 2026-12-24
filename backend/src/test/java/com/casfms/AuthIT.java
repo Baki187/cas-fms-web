@@ -71,13 +71,14 @@ class AuthIT {
 
     @ParameterizedTest(name = "{0} → {1}")
     @CsvSource({
+        "900001, SUPER_ADMIN, Süper Yönetici",
         "100001, ADMIN,   Sistem Yöneticisi",
         "200001, PLANNER, Planlama Subayı Bir",
         "300001, PILOT,   Pilot Bir"
     })
     @Tag("REQ-AUTH-01")
     @Tag("REQ-AUTH-03")
-    @DisplayName("REQ-AUTH-01, REQ-AUTH-03: Üç rolün her biriyle başarılı giriş → 200 ve doğru rol")
+    @DisplayName("REQ-AUTH-01, REQ-AUTH-03: Dört rolün her biriyle başarılı giriş → 200 ve doğru rol")
     void successfulLoginForEachRole(String serviceNumber, String role, String fullName) throws Exception {
         MockHttpSession session = (MockHttpSession) login(serviceNumber, PASSWORD)
             .andExpect(status().isOk())
@@ -149,25 +150,33 @@ class AuthIT {
 
     @ParameterizedTest(name = "{0} → /api/{1}/ping = {2}")
     @CsvSource({
-        "100001, admin,   200",
-        "100001, planner, 403",
-        "100001, pilot,   403",
-        "200001, admin,   403",
-        "200001, planner, 200",
-        "200001, pilot,   403",
-        "300001, admin,   403",
-        "300001, planner, 403",
-        "300001, pilot,   200"
+        "900001, super-admin, 200",
+        "900001, admin,       200",
+        "900001, planner,     403",
+        "900001, pilot,       403",
+        "100001, super-admin, 403",
+        "100001, admin,       200",
+        "100001, planner,     403",
+        "100001, pilot,       403",
+        "200001, super-admin, 403",
+        "200001, admin,       403",
+        "200001, planner,     200",
+        "200001, pilot,       403",
+        "300001, super-admin, 403",
+        "300001, admin,       403",
+        "300001, planner,     403",
+        "300001, pilot,       200"
     })
     @Tag("REQ-AUTH-03")
-    @DisplayName("REQ-AUTH-03: Rol matrisi — her rol yalnızca kendi ucuna erişir")
+    @Tag("REQ-AUTH-05")
+    @DisplayName("REQ-AUTH-03, REQ-AUTH-05: Rol matrisi (4 rol × 4 uç) — SUPER_ADMIN admin ucuna da erişir")
     void roleMatrix(String serviceNumber, String area, int expectedStatus) throws Exception {
         MockHttpSession session = loginAndGetSession(serviceNumber);
 
         mockMvc.perform(get("/api/" + area + "/ping").session(session))
             .andExpect(status().is(expectedStatus))
             .andExpect(expectedStatus == 200
-                ? jsonPath("$.pong").value(area.toUpperCase(Locale.ROOT))
+                ? jsonPath("$.pong").value(area.toUpperCase(Locale.ROOT).replace('-', '_'))
                 : jsonPath("$.message").value("Bu işlem için yetkiniz yok"));
     }
 

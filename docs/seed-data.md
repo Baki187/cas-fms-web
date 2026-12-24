@@ -2,7 +2,7 @@
 
 > **Tüm değerler kurgusaldır; hesaplama testlerinin beklenen değerleri bu tablolardan türetilir.**
 >
-> Kaynak: `backend/src/main/resources/db/migration/V3__seed_data.sql`. Bu dosya ile SQL her zaman aynı olmalıdır.
+> Kaynak: `backend/src/main/resources/db/migration/V3__seed_data.sql`. Süper Yönetici ve sistem ayarları `V7__super_admin_and_settings.sql` ile gelir. Bu dosya ile SQL her zaman aynı olmalıdır.
 
 Birimler: ağırlık ve yakıt **lb**, yakıt akışı **lb/saat**, hız **knot**, mesafe **NM**.
 
@@ -109,11 +109,24 @@ Hepsinin parolası: **`Test1234!`** (veritabanında yalnızca BCrypt hash'i sakl
 
 | Sicil no | Ad soyad | Rütbe | Rol | Durum |
 |---|---|---|---|---|
+| 900001 | Süper Yönetici | Bnb. | SUPER_ADMIN | aktif |
 | 100001 | Sistem Yöneticisi | Yzb. | ADMIN | aktif |
 | 200001 | Planlama Subayı Bir | Bnb. | PLANNER | aktif |
 | 200002 | Planlama Subayı İki | Yzb. | PLANNER | aktif |
 | 300001 | Pilot Bir | Ütğm. | PILOT | aktif |
 | 300002 | Pilot İki | Ütğm. | PILOT | aktif |
 | 300003 | Pilot Askıda | Ütğm. | PILOT | askıda |
+
+Toplam: **7 kullanıcı**.
+
+## Sistem Ayarları
+
+| Anahtar (`setting_key`) | Başlangıç değeri | Anlamı |
+|---|---|---|
+| announcement_text | "" (boş) | Duyuru metni, en fazla 200 karakter |
+| announcement_active | "false" | Duyuru bandı görünür mü |
+| maintenance_mode | "false" | Bakım modu açık mı |
+
+Toplam: **3 ayar**.
 
 Görev, rota noktası, tehdit konumu, hava durumu ve hesap tablolarında başlangıç verisi yoktur.

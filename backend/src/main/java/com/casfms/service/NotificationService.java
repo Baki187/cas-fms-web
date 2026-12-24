@@ -1,7 +1,9 @@
 package com.casfms.service;
 
-import java.util.List;
-
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -9,6 +11,7 @@ import com.casfms.domain.Mission;
 import com.casfms.domain.Notification;
 import com.casfms.domain.User;
 import com.casfms.dto.NotificationResponse;
+import com.casfms.dto.PageResponse;
 import com.casfms.dto.UnreadCountResponse;
 import com.casfms.exception.ForbiddenException;
 import com.casfms.exception.NotFoundException;
@@ -17,7 +20,7 @@ import com.casfms.repository.UserRepository;
 
 import lombok.RequiredArgsConstructor;
 
-/** Bildirimler (REQ-NOTIF-01). Her kullanıcı yalnızca kendi bildirimlerini görür ve değiştirir. */
+/** Bildirimler (REQ-NOTIF-01, REQ-NOTIF-02). Her kullanıcı yalnızca kendi bildirimlerini görür ve değiştirir. */
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -25,6 +28,8 @@ public class NotificationService {
 
     static final String NOT_FOUND = "Bildirim bulunamadı";
     static final String FORBIDDEN = "Bu bildirime erişim yetkiniz yok";
+
+    private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "createdAt", "id");
 
     private final NotificationRepository notificationRepository;
     private final UserRepository userRepository;
@@ -38,11 +43,14 @@ public class NotificationService {
         notificationRepository.save(notification);
     }
 
+    /** Bir sayfa bildirim, yeniden eskiye (REQ-NOTIF-02). read null ise okunmuş ve okunmamışların hepsi. */
     @Transactional(readOnly = true)
-    public List<NotificationResponse> list(String serviceNumber) {
-        return notificationRepository.findByRecipientServiceNumberOrderByCreatedAtDescIdDesc(serviceNumber).stream()
-            .map(NotificationResponse::from)
-            .toList();
+    public PageResponse<NotificationResponse> list(String serviceNumber, Boolean read, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size, NEWEST_FIRST);
+        Page<Notification> result = read == null
+            ? notificationRepository.findByRecipientServiceNumber(serviceNumber, pageable)
+            : notificationRepository.findByRecipientServiceNumberAndRead(serviceNumber, read, pageable);
+        return PageResponse.from(result.map(NotificationResponse::from));
     }
 
     @Transactional(readOnly = true)

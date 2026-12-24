@@ -16,4 +16,8 @@ public interface FuelCalculationRepository extends JpaRepository<FuelCalculation
 
     @EntityGraph(attributePaths = "weatherSnapshot")
     Optional<FuelCalculation> findFirstByMissionIdOrderByCalculatedAtDescIdDesc(Long missionId);
+
+    /** Planlamacının tüm görevlerindeki son 5 hesap (REQ-DASH-02). */
+    @EntityGraph(attributePaths = "mission")
+    List<FuelCalculation> findTop5ByMissionPlannerServiceNumberOrderByCalculatedAtDescIdDesc(String serviceNumber);
 }

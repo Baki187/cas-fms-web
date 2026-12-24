@@ -32,11 +32,16 @@ listeleme / silme / satır eylemi hataları sayfa başlığının altındaki `er
 | testid | Öğe |
 |---|---|
 | `login-service-number`, `login-password`, `login-submit` | Giriş formu |
+| `maintenance-message` | Oturum bakım modu yüzünden kapatıldı (giriş sayfasında). Bakımda giriş denemesinin 503 mesajı ise `login-error`'dadır |
 | `login-service-number-error`, `login-password-error`, `login-error` | Giriş hataları |
 | `server-status` | Sunucu durumu (`data-status`: checking / online / offline) |
 | `current-user`, `current-role`, `logout-button` | Üst çubuk |
+| `nav-profile` | Üst çubuktaki kullanıcı adı → Profilim (`/profile`) |
 | `side-nav` | Sol menü |
-| `nav-users`, `nav-audit-logs`, `nav-munitions`, `nav-aircraft-types`, `nav-fleet`, `nav-zone-types` | ADMIN menüsü |
+| `nav-dashboard` | Pano: tüm rollerde menünün ilk öğesi, kendi rolünün panosunu açar |
+| `nav-users`, `nav-audit-logs`, `nav-munitions`, `nav-aircraft-types`, `nav-fleet`, `nav-zone-types` | ADMIN menüsü (SUPER_ADMIN'de de var) |
+| `nav-super-admins`, `nav-super-settings` | Yalnızca SUPER_ADMIN menüsü |
+| `system-announcement` | Duyuru bandı (üst çubuğun altında, duyuru aktifken; 60 sn'de bir yenilenir) |
 | `nav-missions` | PLANNER menüsü: Görevlerim (`/planner/missions`) |
 | `nav-pilot-missions` | PILOT menüsü: Görevlerim (`/pilot/missions`) |
 | `unauthorized-home` | Yetkisiz erişim sayfası butonu |
@@ -49,10 +54,77 @@ Aktif menü öğesinde `aria-current="page"` bulunur (react-router `NavLink`).
 |---|---|
 | `notification-bell` | Zil butonu (tıklayınca liste açılır/kapanır) |
 | `notification-count` | Okunmamış sayısı (0 da gösterilir) |
-| `notification-list` | Açılır liste |
+| `notification-list` | Açılır liste (en yeni 20 bildirim) |
 | `notification-item-{id}` | Bildirim (`data-read`: true / false); tıklayınca okundu olur |
 | `notification-read-all` | Tümünü okundu yap |
+| `notification-see-all` | Tümünü gör → Bildirimler sayfası |
 | `notification-empty`, `notification-error` | Boş liste / hata |
+
+## /notifications — Bildirimler (tüm roller)
+
+Zildeki öğelerle karışmasın diye önek çoğuldur: `notifications-`.
+
+| testid | Öğe |
+|---|---|
+| `notifications-page-list` | Liste (sayfa başına 20) |
+| `notifications-item-{id}` | Bildirim (`data-read`: true / false); tıklayınca okundu olur |
+| `notifications-filter` | Açılır liste; değerler `all` (Tümü), `unread` (Okunmamış), `read` (Okunmuş) |
+| `notifications-prev`, `notifications-next` | Önceki / sonraki sayfa (ilk / son sayfada pasif) |
+| `notifications-page-info` | "1 / 2" |
+| `notifications-total` | "Toplam 25" (filtreye uyan kayıtlar) |
+| `notifications-read-all` | Tümünü okundu yap |
+| `notifications-empty` | Boş liste |
+
+## /profile — Profilim (tüm roller)
+
+| testid | Öğe |
+|---|---|
+| `profile-service-number`, `profile-full-name`, `profile-rank`, `profile-role` | Salt-okunur bilgiler |
+| `profile-current-password`, `profile-new-password`, `profile-new-password-confirm` | Parola alanları (+ `-error`) |
+| `profile-password-submit` | Parolayı Değiştir; başarıda `toast` "Parola değiştirildi" ve alanlar boşalır |
+
+## Panolar
+
+Kart: `dash-card-{ad}` (tıklayınca ilgili sayfa açılır), karttaki değer: `dash-card-{ad}-value`.
+
+/super-admin/dashboard:
+
+| testid | Öğe |
+|---|---|
+| `dash-card-users-super-admin`, `dash-card-users-admin`, `dash-card-users-planner`, `dash-card-users-pilot` | Roldeki aktif kullanıcı sayısı |
+| `dash-card-users-{rol}-suspended` | Roldeki askıda kullanıcı sayısı |
+| `dash-card-maintenance` | Bakım modu: Açık / Kapalı |
+| `dash-card-announcement` | Sistem duyurusu: Yayında / Kapalı |
+
+/admin/dashboard:
+
+| testid | Öğe |
+|---|---|
+| `dash-card-aircraft-type-count`, `dash-card-aircraft-count`, `dash-card-munition-count`, `dash-card-zone-type-count` | Envanter sayıları |
+| `dash-card-stations-without-munition` | Hiç uyumlu yükü olmayan istasyon sayısı |
+
+İki yönetici panosunda da:
+
+| testid | Öğe |
+|---|---|
+| `dash-audit-log-table`, `dash-audit-log-row-{id}`, `dash-audit-log-change-{id}`, `dash-audit-log-empty` | Son 10 denetim kaydı; satır Denetim Kayıtları'nı açar |
+| `dash-audit-log-all` | Tümünü gör |
+
+/planner/dashboard:
+
+| testid | Öğe |
+|---|---|
+| `dash-card-missions-draft`, `dash-card-missions-pending-review`, `dash-card-missions-revision-requested`, `dash-card-missions-approved` | Durumdaki görev sayısı |
+| `dash-revision-list`, `dash-revision-item-{görevId}`, `dash-revision-empty` | Revizyon bekleyen görevler (ad + pilot notu) → çalışma alanı |
+| `dash-calc-list`, `dash-calc-item-{hesapId}`, `dash-calc-empty` | Son 5 hesap (`data-feasible`: true / false) → çalışma alanı |
+
+/pilot/dashboard:
+
+| testid | Öğe |
+|---|---|
+| `dash-card-pending-count`, `dash-card-approved-count` | İnceleme bekleyen / onaylanan görev sayısı |
+| `dash-pending-list`, `dash-pending-item-{görevId}`, `dash-pending-empty` | İnceleme bekleyen görevler → görev ekranı |
+| `dash-last-approved`, `dash-last-approved-name`, `dash-last-approved-bingo`, `dash-last-approved-joker`, `dash-last-approved-empty` | Son onaylanan görev, BINGO ve JOKER → görev ekranı |
 
 ## /admin/users — Kullanıcılar (kaynak: `user`)
 
@@ -68,12 +140,37 @@ Aktif menü öğesinde `aria-current="page"` bulunur (react-router `NavLink`).
 | `user-form-service-number`, `user-form-full-name`, `user-form-rank`, `user-form-role`, `user-form-password` | Form alanları (+ `-error`) |
 | `user-save-button`, `user-cancel-button` | Form butonları |
 
+ADMIN girişinde ADMIN ve SUPER_ADMIN satırlarının tüm eylemleri pasiftir (`disabled`); rol listelerinde yalnızca Planlama Subayı ve Pilot vardır.
+
 ## /admin/audit-logs — Denetim Kayıtları (kaynak: `audit-log`)
 
 | testid | Öğe |
 |---|---|
 | `audit-log-table`, `audit-log-row-{id}` | Tablo (en yeni üstte) |
 | `audit-log-change-{id}` | "Eski → Yeni" hücresi |
+
+## /super-admin/admins — Yönetici Hesapları (kaynak: `admin`)
+
+Kullanıcılar ekranıyla aynı bileşendir; `user` yerine `admin` öneki kullanılır.
+
+| testid | Öğe |
+|---|---|
+| `admin-table`, `admin-row-{id}`, `admin-role-{id}`, `admin-status-{id}` | Tablo, rol metni, durum rozeti |
+| `admin-role-select-{id}`, `admin-role-save-{id}` | Rol değiştir (Yönetici / Süper Yönetici) |
+| `admin-suspend-{id}`, `admin-activate-{id}` | Askıya al (kendi satırında pasif) / etkinleştir → `confirm-dialog` |
+| `admin-add-button` | Yönetici Ekle |
+| `admin-form-service-number`, `admin-form-full-name`, `admin-form-rank`, `admin-form-role`, `admin-form-password` | Form alanları (+ `-error`) |
+| `admin-save-button`, `admin-cancel-button` | Form butonları |
+
+## /super-admin/settings — Sistem Ayarları (kaynak: `setting`)
+
+| testid | Öğe |
+|---|---|
+| `setting-announcement-text` | Duyuru metni (en fazla 200 karakter) |
+| `setting-announcement-counter` | Sayaç ("x / 200") |
+| `setting-announcement-save-button` | Metni kaydet (değişiklik yoksa pasif) |
+| `setting-announcement-active` | Duyuru aktif anahtarı (`aria-checked`: true / false) |
+| `setting-maintenance-mode` | Bakım modu anahtarı (`aria-checked`). Açarken `confirm-dialog`, kapatırken onaysız |
 
 ## /admin/munitions — Harici Yükler (kaynak: `munition`)
 

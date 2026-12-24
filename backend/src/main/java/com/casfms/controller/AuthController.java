@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.casfms.dto.LoginRequest;
 import com.casfms.dto.UserResponse;
 import com.casfms.service.AuthService;
+import com.casfms.service.SessionService;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -31,13 +32,15 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class AuthController {
 
     private final AuthService authService;
+    private final SessionService sessionService;
     private final SecurityContextRepository securityContextRepository = new HttpSessionSecurityContextRepository();
     private final SecurityContextHolderStrategy securityContextHolderStrategy =
         SecurityContextHolder.getContextHolderStrategy();
     private final SecurityContextLogoutHandler logoutHandler = new SecurityContextLogoutHandler();
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, SessionService sessionService) {
         this.authService = authService;
+        this.sessionService = sessionService;
     }
 
     @PostMapping("/login")
@@ -55,6 +58,7 @@ public class AuthController {
         context.setAuthentication(result.authentication());
         securityContextHolderStrategy.setContext(context);
         securityContextRepository.saveContext(context, httpRequest, httpResponse);
+        sessionService.register(httpRequest.getSession().getId(), result.user().serviceNumber());
 
         return result.user();
     }

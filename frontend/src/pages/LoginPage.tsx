@@ -27,7 +27,7 @@ function validate(serviceNumber: string, password: string): FieldErrors {
 }
 
 export default function LoginPage() {
-  const { user, loading, login } = useAuth()
+  const { user, loading, closedByMaintenance, login } = useAuth()
   const navigate = useNavigate()
   const [serviceNumber, setServiceNumber] = useState('')
   const [password, setPassword] = useState('')
@@ -82,6 +82,15 @@ export default function LoginPage() {
         </header>
 
         <form onSubmit={handleSubmit} noValidate className="border border-line bg-panel p-6">
+          {closedByMaintenance && !serverError && (
+            <div
+              data-testid="maintenance-message"
+              role="status"
+              className="mb-4 border border-warn bg-warn/10 px-3 py-2 text-sm text-warn"
+            >
+              Sistem bakımda. Lütfen daha sonra tekrar deneyin.
+            </div>
+          )}
           {serverError && (
             <div
               data-testid="login-error"

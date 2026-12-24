@@ -1,4 +1,7 @@
+import { ROLE_LABELS } from './auth'
 import type { Role } from './auth'
+import { SETTING_LABELS } from './system'
+import type { SettingKey } from './system'
 
 /** Backend DTO'larının TypeScript karşılıkları (bkz. /v3/api-docs). */
 
@@ -19,6 +22,8 @@ export interface AuditLog {
   targetUserId: number | null
   targetServiceNumber: string | null
   targetFullName: string | null
+  /** Yalnızca SETTING_CHANGED kaydında dolu. */
+  settingKey: SettingKey | null
   oldValue: string | null
   newValue: string | null
   createdAt: string
@@ -109,13 +114,27 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   ROLE_CHANGED: 'Rol değişti',
   USER_SUSPENDED: 'Hesap askıya alındı',
   USER_ACTIVATED: 'Hesap etkinleştirildi',
+  PASSWORD_CHANGED: 'Parola değişti',
+  SETTING_CHANGED: 'Ayar değişti',
 }
 
 /** Denetim kaydındaki eski/yeni değerler (rol adı veya hesap durumu). */
 export const AUDIT_VALUE_LABELS: Record<string, string> = {
-  ADMIN: 'Sistem Yöneticisi',
-  PLANNER: 'Planlama Subayı',
-  PILOT: 'Pilot',
+  ...ROLE_LABELS,
   ACTIVE: 'Aktif',
   SUSPENDED: 'Askıda',
+}
+
+/** Denetim kaydının eski/yeni değeri: rol ve durum adları, ayarlarda Açık / Kapalı ya da duyuru metni. */
+export function auditValueLabel(log: AuditLog, value: string | null): string {
+  if (value == null) return '—'
+  if (log.settingKey === 'announcement_text') return value === '' ? '(boş)' : `"${value}"`
+  if (log.settingKey) return value === 'true' ? 'Açık' : 'Kapalı'
+  return AUDIT_VALUE_LABELS[value] ?? value
+}
+
+/** Denetim kaydının hedefi: kullanıcı veya ayar. */
+export function auditTargetLabel(log: AuditLog): string {
+  if (log.settingKey) return SETTING_LABELS[log.settingKey] ?? log.settingKey
+  return log.targetServiceNumber ? `${log.targetFullName} (${log.targetServiceNumber})` : '—'
 }

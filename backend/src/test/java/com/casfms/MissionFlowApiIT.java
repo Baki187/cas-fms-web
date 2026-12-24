@@ -187,7 +187,7 @@ class MissionFlowApiIT extends ApiTestSupport {
             .andExpect(jsonPath("$[0].status").value("PENDING_REVIEW"));
         assertThat(unreadCount(pilot)).isEqualTo(1);
         mockMvc.perform(get("/api/notifications").session(pilot))
-            .andExpect(jsonPath("$[0].message").value("Yeni görev: Uçtan Uca Görev"));
+            .andExpect(jsonPath("$.items[0].message").value("Yeni görev: Uçtan Uca Görev"));
         mockMvc.perform(get("/api/pilot/missions/{id}", id).session(pilot))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.mission.name").value("Uçtan Uca Görev"))
@@ -218,7 +218,7 @@ class MissionFlowApiIT extends ApiTestSupport {
         // 4. Planlamacının 1 okunmamış bildirimi var, metinde not geçer (REQ-NOTIF-01)
         assertThat(unreadCount(planner)).isEqualTo(1);
         mockMvc.perform(get("/api/notifications").session(planner))
-            .andExpect(jsonPath("$[0].message").value("Revizyon talebi: Uçtan Uca Görev — IP noktası tehdide çok yakın"));
+            .andExpect(jsonPath("$.items[0].message").value("Revizyon talebi: Uçtan Uca Görev — IP noktası tehdide çok yakın"));
         mockMvc.perform(get("/api/planner/missions/{id}/reviews", id).session(planner))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$[0].note").value("IP noktası tehdide çok yakın"));
@@ -237,7 +237,7 @@ class MissionFlowApiIT extends ApiTestSupport {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.decision").value("APPROVE"));
         mockMvc.perform(get("/api/notifications").session(planner))
-            .andExpect(jsonPath("$[0].message").value("Görev onaylandı: Uçtan Uca Görev"));
+            .andExpect(jsonPath("$.items[0].message").value("Görev onaylandı: Uçtan Uca Görev"));
         byte[] pdf = mockMvc.perform(get("/api/pilot/missions/{id}/kneeboard.pdf", id).session(pilot))
             .andExpect(status().isOk())
             .andExpect(header().string("Content-Type", "application/pdf"))
@@ -309,7 +309,7 @@ class MissionFlowApiIT extends ApiTestSupport {
     void markingOthersNotificationIs403() throws Exception {
         submittedMission("Bildirim Görevi");
         long notificationId = json(mockMvc.perform(get("/api/notifications").session(sessionOf(PILOT))))
-            .get(0).get("id").asLong();
+            .get("items").get(0).get("id").asLong();
 
         send(sessionOf(OTHER_PILOT), patch("/api/notifications/{id}/read", notificationId), null)
             .andExpect(status().isForbidden())
@@ -374,6 +374,58 @@ class MissionFlowApiIT extends ApiTestSupport {
     }
 
     @Test
+    @Tag("REQ-DASH-02")
+    @DisplayName("REQ-DASH-02: Planlamacı ve pilot panosu görev akışını izler: gönder → revizyon → onay")
+    void dashboardsFollowMissionFlow() throws Exception {
+        long approved = submittedMission("Onaylanacak");
+        long revised = submittedMission("Düzeltilecek");
+        MockHttpSession pilot = sessionOf(PILOT);
+
+        // İkisi de incelemede: pilotta 2 bekleyen, onaylanan yok; planlamacıda 2 İncelemede
+        mockMvc.perform(get("/api/pilot/dashboard").session(pilot))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.pendingCount").value(2))
+            .andExpect(jsonPath("$.pendingMissions[0].name").value("Düzeltilecek")) // en yeni önce
+            .andExpect(jsonPath("$.approvedCount").value(0))
+            .andExpect(jsonPath("$.lastApproved").isEmpty());
+
+        review(pilot, approved, """
+            {"decision": "APPROVE"}""").andExpect(status().isOk());
+        review(pilot, revised, """
+            {"decision": "REVISION", "note": "Rota yeniden çizilmeli"}""").andExpect(status().isOk());
+
+        // BINGO ve JOKER, pilotun görev ekranındaki son hesapla aynı olmalı
+        JsonNode calc = json(mockMvc.perform(get("/api/pilot/missions/{id}", approved).session(pilot)))
+            .get("latestCalculation");
+        mockMvc.perform(get("/api/pilot/dashboard").session(pilot))
+            .andExpect(jsonPath("$.pendingCount").value(0))
+            .andExpect(jsonPath("$.approvedCount").value(1))
+            .andExpect(jsonPath("$.lastApproved.id").value(approved))
+            .andExpect(jsonPath("$.lastApproved.name").value("Onaylanacak"))
+            .andExpect(jsonPath("$.lastApproved.bingoFuelLb").value(calc.get("bingoFuelLb").asDouble()))
+            .andExpect(jsonPath("$.lastApproved.jokerFuelLb").value(calc.get("jokerFuelLb").asDouble()));
+        mockMvc.perform(get("/api/planner/dashboard").session(planner))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.statusCounts.DRAFT").value(0))
+            .andExpect(jsonPath("$.statusCounts.PENDING_REVIEW").value(0))
+            .andExpect(jsonPath("$.statusCounts.APPROVED").value(1))
+            .andExpect(jsonPath("$.statusCounts.REVISION_REQUESTED").value(1))
+            .andExpect(jsonPath("$.revisionMissions.length()").value(1))
+            .andExpect(jsonPath("$.revisionMissions[0].id").value(revised))
+            .andExpect(jsonPath("$.revisionMissions[0].note").value("Rota yeniden çizilmeli"))
+            .andExpect(jsonPath("$.recentCalculations.length()").value(2))
+            .andExpect(jsonPath("$.recentCalculations[0].missionName").value("Düzeltilecek"))
+            .andExpect(jsonPath("$.recentCalculations[0].feasible").value(true));
+
+        // Başka kullanıcılar bu görevleri kendi panolarında görmez
+        mockMvc.perform(get("/api/planner/dashboard").session(sessionOf(OTHER_PLANNER)))
+            .andExpect(jsonPath("$.statusCounts.APPROVED").value(0))
+            .andExpect(jsonPath("$.recentCalculations").isEmpty());
+        mockMvc.perform(get("/api/pilot/dashboard").session(sessionOf(OTHER_PILOT)))
+            .andExpect(jsonPath("$.approvedCount").value(0));
+    }
+
+    @Test
     @Tag("REQ-NOTIF-01")
     @DisplayName("REQ-NOTIF-01: Tekini ve hepsini okundu yap; olmayan bildirim 404; oturumsuz 401")
     void notificationReadFlow() throws Exception {
@@ -382,7 +434,7 @@ class MissionFlowApiIT extends ApiTestSupport {
         MockHttpSession pilot = sessionOf(PILOT);
         assertThat(unreadCount(pilot)).isEqualTo(2);
 
-        JsonNode list = json(mockMvc.perform(get("/api/notifications").session(pilot)));
+        JsonNode list = json(mockMvc.perform(get("/api/notifications").session(pilot))).get("items");
         assertThat(list.get(0).get("message").asText()).isEqualTo("Yeni görev: Bildirim İki"); // en yeni önce
         send(pilot, patch("/api/notifications/{id}/read", list.get(0).get("id").asLong()), null)
             .andExpect(status().isOk())

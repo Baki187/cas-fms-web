@@ -4,6 +4,7 @@
  * - Değiştirici isteklerde (POST/PUT/PATCH/DELETE) XSRF-TOKEN çerezindeki değer X-XSRF-TOKEN başlığıyla gönderilir.
  * - Backend'in hata biçimi {"status", "message", "fieldErrors"} burada tek yerde ayrıştırılır ve ApiError olarak fırlatılır.
  * - /api/auth dışındaki bir istek 401 dönerse oturum düşmüş demektir → kayıtlı işleyici çağrılır (AuthContext → /login).
+ * - /api/auth dışındaki bir istek 503 dönerse bakım modu açılmıştır → oturum kapatılır (REQ-SYS-02).
  */
 export class ApiError extends Error {
   readonly status: number
@@ -23,6 +24,13 @@ let unauthorizedHandler: (() => void) | null = null
 /** Oturum düştüğünde (401) çağrılacak işleyiciyi kaydeder. */
 export function setUnauthorizedHandler(handler: (() => void) | null): void {
   unauthorizedHandler = handler
+}
+
+let maintenanceHandler: (() => void) | null = null
+
+/** Bakım modu yanıtında (503) çağrılacak işleyiciyi kaydeder. */
+export function setMaintenanceHandler(handler: (() => void) | null): void {
+  maintenanceHandler = handler
 }
 
 function readCookie(name: string): string | undefined {
@@ -51,9 +59,13 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   if (!response.ok) {
     let message = `İstek başarısız: ${response.status}`
     let fieldErrors: Record<string, string> = {}
+    let fromBackend = false
     try {
       const body = await response.json()
-      if (typeof body?.message === 'string') message = body.message
+      if (typeof body?.message === 'string') {
+        message = body.message
+        fromBackend = true
+      }
       if (body?.fieldErrors && typeof body.fieldErrors === 'object') fieldErrors = body.fieldErrors
     } catch {
       // gövde JSON değil; varsayılan mesaj kalır
@@ -61,6 +73,10 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     // Giriş ve /me çağrılarındaki 401 beklenen bir durumdur; diğerlerinde oturum düşmüştür
     if (response.status === 401 && !path.startsWith('/api/auth/')) {
       unauthorizedHandler?.()
+    }
+    // Uygulamanın önündeki vekil sunucunun kendi 503'ü (gövdesi bizim biçimimizde değildir) bakım sayılmaz
+    if (response.status === 503 && fromBackend && !path.startsWith('/api/auth/')) {
+      maintenanceHandler?.()
     }
     throw new ApiError(response.status, message, fieldErrors)
   }

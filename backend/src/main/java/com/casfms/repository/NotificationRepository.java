@@ -1,7 +1,7 @@
 package com.casfms.repository;
 
-import java.util.List;
-
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -15,8 +15,10 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 
     long countByRecipientServiceNumberAndReadFalse(String serviceNumber);
 
-    /** Kullanıcının bildirimleri, yeniden eskiye (REQ-NOTIF-01). */
-    List<Notification> findByRecipientServiceNumberOrderByCreatedAtDescIdDesc(String serviceNumber);
+    /** Kullanıcının bildirimlerinden bir sayfa (REQ-NOTIF-02). */
+    Page<Notification> findByRecipientServiceNumber(String serviceNumber, Pageable pageable);
+
+    Page<Notification> findByRecipientServiceNumberAndRead(String serviceNumber, boolean read, Pageable pageable);
 
     /** Kullanıcının okunmamış bildirimlerinin hepsini okundu yapar; değişen satır sayısını döner. */
     @Modifying(flushAutomatically = true, clearAutomatically = true)

@@ -39,8 +39,8 @@ public class UserAdminController {
 
     @PostMapping("/users")
     @ResponseStatus(HttpStatus.CREATED)
-    public AdminUserResponse create(@Valid @RequestBody UserCreateRequest request) {
-        return userAdminService.create(request);
+    public AdminUserResponse create(@Valid @RequestBody UserCreateRequest request, Authentication authentication) {
+        return userAdminService.create(request, authentication.getName());
     }
 
     @PatchMapping("/users/{id}/role")
@@ -56,7 +56,7 @@ public class UserAdminController {
     }
 
     @GetMapping("/audit-logs")
-    public List<AuditLogResponse> auditLogs() {
-        return userAdminService.auditLogs();
+    public List<AuditLogResponse> auditLogs(Authentication authentication) {
+        return userAdminService.auditLogs(authentication.getName());
     }
 }
