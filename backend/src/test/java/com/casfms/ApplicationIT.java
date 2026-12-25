@@ -13,10 +13,10 @@ import org.springframework.boot.test.web.client.TestRestTemplate;
 
 /**
  * Integration test (Failsafe): uygulama tamamen ayağa kalkar ve gerçek PostgreSQL'e bağlanır.
- * Önkoşul: docker compose up -d (veya DB_URL / DB_USERNAME / DB_PASSWORD ile başka bir Postgres).
+ * Önkoşul: bkz. IntegrationTestBase.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-class ApplicationIT {
+class ApplicationIT extends IntegrationTestBase {
 
     @Autowired
     private DataSource dataSource;

@@ -1,0 +1,6 @@
+# Integration testlerinin profili (IntegrationTestBase). src/test altında olduğu için uygulama jar'ına girmez.
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5433/casfms_test}
+  flyway:
+    clean-disabled: false   # clean yalnızca bu profilde açık (bkz. TestDatabaseConfig)

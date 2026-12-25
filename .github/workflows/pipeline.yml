@@ -17,19 +17,19 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_DB: casfms
+          POSTGRES_DB: casfms_test
           POSTGRES_USER: casfms
           POSTGRES_PASSWORD: casfms
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U casfms -d casfms"
+          --health-cmd "pg_isready -U casfms -d casfms_test"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
 
     env:
-      DB_URL: jdbc:postgresql://localhost:5432/casfms
+      TEST_DB_URL: jdbc:postgresql://localhost:5432/casfms_test
       DB_USERNAME: casfms
       DB_PASSWORD: casfms
 
@@ -71,4 +71,5 @@ jobs:
           path: |
             backend/target/surefire-reports/
             backend/target/failsafe-reports/
+            backend/target/site/jacoco-merged/
           if-no-files-found: warn

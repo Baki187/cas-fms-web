@@ -2,6 +2,32 @@
 
 [![CAS-FMS Pipeline](https://github.com/Baki187/cas-fms-web/actions/workflows/pipeline.yml/badge.svg)](https://github.com/Baki187/cas-fms-web/actions/workflows/pipeline.yml)
 
+## Hızlı başlangıç
+
+Gereken tek şey: **[Docker Desktop](https://www.docker.com/products/docker-desktop/)** (açık ve çalışır durumda). Proje klasöründe:
+
+```powershell
+docker compose up --build
+```
+
+İlk çalıştırma birkaç dakika sürebilir (bağımlılıklar indirilir). Ardından: **http://localhost:8080**
+
+Demo kullanıcılar (hepsinin parolası `Test1234!`):
+
+| Sicil no | Rol | Parola |
+|---|---|---|
+| 900001 | Süper Yönetici (SUPER_ADMIN) | `Test1234!` |
+| 100001 | Yönetici (ADMIN) | `Test1234!` |
+| 200001, 200002 | Planlama Subayı (PLANNER) | `Test1234!` |
+| 300001, 300002 | Pilot (PILOT) | `Test1234!` |
+| 300003 | Pilot, hesabı askıda (giriş reddedilir) | `Test1234!` |
+
+Durdurmak için `Ctrl+C`, ardından `docker compose down` (veriler korunur). 8080 ve 5433 portları boş olmalıdır.
+
+**CI/CD:** GitHub Actions kullanılır. Her push'ta frontend derlenir, unit ve integration testleri ile kapsam kapısı koşar. Pipeline, GitHub deposunun [**Actions** sekmesinde](https://github.com/Baki187/cas-fms-web/actions) görülür; tanımı `.github/workflows/pipeline.yml` dosyasındadır.
+
+## Proje hakkında
+
 CAS-FMS, bir görev için uçak yüklemesini, rotayı ve tehditleri alıp yakıt ihtiyacını (sefer, rezerv, bingo, joker) ve görevin uygunluğunu hesaplayan bir web prototipidir. SAM tehditlerinden kaçan rota A\* algoritmasıyla bulunur; planlamacı görevi hazırlar, pilot onaylar.
 
 Proje, **Yazılım Doğrulama ve Geçerleme** dersi için geliştirilmektedir. Asıl amaç unit, Mockito, integration, Selenium ve AI Agent testlerinin CI/CD pipeline'ında koştuğu bir yapı kurmaktır. Tüm uçak, mühimmat ve tehdit verileri **kurgusaldır**.
@@ -13,20 +39,22 @@ Proje, **Yazılım Doğrulama ve Geçerleme** dersi için geliştirilmektedir. A
 | Backend | Java 21, Spring Boot 3, Spring Web / Data JPA / Validation / Security, Flyway, springdoc-openapi, Lombok |
 | Frontend | React, TypeScript, Vite, Tailwind CSS, React Router |
 | Veritabanı | PostgreSQL 16 (yerelde Docker) |
-| Test | JUnit 5, Mockito, Spring Boot Test, Selenium |
+| Test | JUnit 5, Mockito, Spring Boot Test, JaCoCo, Selenium |
 | CI/CD | GitHub Actions |
 
-## Gereksinimler
+## Geliştirici Kurulumu
+
+Gerekenler:
 
 - Java 21 (JDK)
 - Node.js 20 veya üzeri
 - Docker Desktop
 
-## Yerelde Çalıştırma (Windows)
+### Yerelde Çalıştırma (Windows)
 
 ```powershell
-# 1. Veritabanı (PostgreSQL, host portu 5433)
-docker compose up -d
+# 1. Yalnızca veritabanı (PostgreSQL, host portu 5433)
+docker compose up -d db
 
 # 2. Frontend derleme (çıktı backend/src/main/resources/static içine gider)
 cd frontend
@@ -44,7 +72,22 @@ cd ..\backend
 | http://localhost:8080/swagger-ui/index.html | Swagger UI (API dokümantasyonu) |
 | http://localhost:8080/api/health | Sağlık kontrolü |
 
-## IntelliJ IDEA ile Çalıştırma
+`docker compose up -d` (servis adı olmadan) uygulamanın container'ını da başlatır ve 8080 portunu tutar; geliştirirken `db` ile çalıştırın. Uygulama container'ı açık kaldıysa: `docker compose stop app`.
+
+**Veritabanları:** Container ilk kez kurulduğunda iki veritabanı oluşur: `casfms` (uygulama) ve `casfms_test` (integration testleri). Oluşturan betik (`docker/initdb/`) yalnızca boş bir volume'da çalışır. Volume'u bu betikten önce kurulmuşsa iki yoldan biri bir kez uygulanır:
+
+```powershell
+# a) Sıfırdan kurulum: casfms içindeki TÜM VERİ SİLİNİR
+docker compose down -v --remove-orphans
+docker compose up -d db
+
+# b) Veriyi koruyarak yalnızca test veritabanını ekleme
+docker compose down --remove-orphans
+docker compose up -d db
+docker exec casfms-postgres createdb -U casfms casfms_test
+```
+
+### IntelliJ IDEA ile Çalıştırma
 
 Hazır çalıştırma yapılandırmaları `.run/` klasöründedir; IntelliJ projeyi açınca sağ üstteki Run menüsünde görünür. Backend yapılandırmaları JDK olarak IntelliJ'de **"21"** adıyla kayıtlı SDK'yı kullanır.
 
@@ -58,9 +101,9 @@ Hazır çalıştırma yapılandırmaları `.run/` klasöründedir; IntelliJ proj
 | Backend - Unit testler | `mvn test` |
 | Backend - Tüm testler (verify) | `mvn verify` (unit + integration, PostgreSQL gerekir) |
 
-PostgreSQL container'ı `restart: unless-stopped` ile tanımlıdır: bir kez `docker compose up -d` çalıştırıldıktan sonra Docker Desktop her açıldığında kendiliğinden başlar.
+PostgreSQL container'ı `restart: unless-stopped` ile tanımlıdır: bir kez `docker compose up -d db` çalıştırıldıktan sonra Docker Desktop her açıldığında kendiliğinden başlar.
 
-## Geliştirme Modu
+### Geliştirme Modu
 
 Backend çalışırken (`.\mvnw.cmd spring-boot:run`), ayrı bir terminalde:
 
@@ -76,13 +119,28 @@ http://localhost:5173 adresi açılır; kod değişiklikleri anında yansır. `/
 ```powershell
 cd backend
 .\mvnw.cmd test     # yalnızca unit testler (*Test.java) — veritabanı gerekmez
-.\mvnw.cmd verify   # unit + integration testler (*IT.java) — önce docker compose up -d
+.\mvnw.cmd verify   # unit + integration testler (*IT.java) + kapsam kapısı — önce docker compose up -d db
 ```
+
+Integration testleri `test` profiliyle ayrı `casfms_test` veritabanında çalışır. Bu veritabanı her çalıştırmanın başında silinip yeniden kurulur; `casfms` içindeki veriler etkilenmez. Başka bir adres için `TEST_DB_URL` ortam değişkeni kullanılır (veritabanı adı `_test` ile bitmelidir).
+
+### Test kapsamı (JaCoCo)
+
+`mvnw.cmd verify`, unit ve integration testlerinin birleşik kapsam raporunu üretir: `backend/target/site/jacoco-merged/index.html` (XML: aynı klasörde `jacoco.xml`). Birleşik satır kapsamı **%92**'nin, `calc` veya `route` paketinde satır kapsamı **%95**'in ya da dal kapsamı **%90**'ın altına düşerse `verify` başarısız olur. DTO'lar, `config` paketi, `CasFmsApplication` ve exception sınıfları ölçüme girmez.
+
+### Gereksinim izlenebilirlik matrisi
+
+```powershell
+node scripts/izlenebilirlik.mjs   # repo kökünde; yalnızca Node gerekir, npm install gerekmez
+```
+
+`docs/gereksinimler.md` ile testlerdeki `@Tag("REQ-...")` etiketlerini eşleştirip [docs/izlenebilirlik.md](docs/izlenebilirlik.md) dosyasını yeniden yazar. Test veya gereksinim eklendiğinde tekrar çalıştırılır.
 
 ## Dokümanlar
 
 - [Yol Haritası](docs/ROADMAP.md)
 - [Gereksinim Listesi](docs/gereksinimler.md)
+- [İzlenebilirlik Matrisi](docs/izlenebilirlik.md)
 
 ## Lisanslar ve Atıflar
 

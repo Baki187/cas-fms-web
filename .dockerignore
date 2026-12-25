@@ -1,0 +1,16 @@
+.git
+.github
+.idea
+.run
+.vscode
+.playwright-mcp
+**/node_modules
+**/target
+**/dist
+**/*.log
+**/.env
+assets-raw
+docs
+agent
+# Yerel frontend derlemesi: imajda yeniden üretilir
+backend/src/main/resources/static

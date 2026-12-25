@@ -1,5 +1,5 @@
 services:
-  postgres:
+  db:
     image: postgres:16
     container_name: casfms-postgres
     environment:
@@ -10,12 +10,28 @@ services:
       - "5433:5432"   # host 5433 -> container 5432 (yerel Postgres 5432 ile çakışmasın)
     volumes:
       - casfms-pgdata:/var/lib/postgresql/data
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro   # ilk kurulumda casfms_test'i de oluşturur
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U casfms -d casfms"]
       interval: 5s
       timeout: 5s
       retries: 10
     restart: unless-stopped
+
+  # Tam uygulama (frontend + backend). Geliştirirken gerekmez: docker compose up -d db
+  app:
+    build: .
+    image: cas-fms
+    container_name: casfms-app
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/casfms   # container ağı: servis adı ve iç port
+      DB_USERNAME: casfms
+      DB_PASSWORD: casfms
+    ports:
+      - "8080:8080"
 
 volumes:
   casfms-pgdata:

@@ -29,7 +29,7 @@ import org.springframework.test.web.servlet.ResultActions;
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-class AuthIT {
+class AuthIT extends IntegrationTestBase {
 
     private static final String PASSWORD = "Test1234!";
     private static final String BAD_CREDENTIALS = "Sicil numarası veya parola hatalı";

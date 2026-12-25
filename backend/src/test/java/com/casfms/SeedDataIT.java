@@ -37,7 +37,7 @@ import com.casfms.repository.UserRepository;
  */
 @SpringBootTest
 @Transactional
-class SeedDataIT {
+class SeedDataIT extends IntegrationTestBase {
 
     @Autowired private AirBaseRepository airBaseRepository;
     @Autowired private SquadronRepository squadronRepository;

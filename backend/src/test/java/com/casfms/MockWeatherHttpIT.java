@@ -17,7 +17,7 @@ import com.casfms.weather.WeatherData;
  * simülasyon ucuna dış servis gibi bağlanır (REQ-WX-01).
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
-class MockWeatherHttpIT {
+class MockWeatherHttpIT extends IntegrationTestBase {
 
     @LocalServerPort
     private int port;

@@ -26,7 +26,7 @@ import jakarta.servlet.http.Cookie;
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
-abstract class ApiTestSupport {
+abstract class ApiTestSupport extends IntegrationTestBase {
 
     protected static final String PASSWORD = "Test1234!";
     protected static final String ADMIN = "100001";

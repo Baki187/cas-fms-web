@@ -7,9 +7,10 @@ CAS-FMS, taktik görev planlama ve muharebe yarıçapı (yakıt) hesaplama yapan
 ## Stack
 - **Backend** (`backend/`): Java 21, Spring Boot 3, Maven Wrapper · Spring Web, Data JPA, Validation · Spring Security (session tabanlı, 4 rol, BCrypt, JWT yok) · PostgreSQL + Flyway · springdoc-openapi · OpenPDF · Lombok
 - **Frontend** (`frontend/`): React + TypeScript + Vite · React Three Fiber + drei · react-leaflet + OpenStreetMap · Tailwind CSS. Build çıktısı Spring Boot `static/` içine kopyalanır → tek adres `http://localhost:8080`
-- **Veritabanı:** yerelde `docker-compose.yml` ile PostgreSQL 16 (host portu 5433); CI'da GitHub Actions `services: postgres` (Testcontainers yok)
+- **Veritabanı:** yerelde `docker-compose.yml` ile PostgreSQL 16 (servis `db`, host portu 5433): `casfms` geliştirme, `casfms_test` integration testleri; CI'da GitHub Actions `services: postgres` (Testcontainers yok)
 - **AI Agent** (`agent/`): düz Java, `java.net.http.HttpClient` ile LLM REST çağrısı (Groq/Gemini, yerelde Ollama)
 - **CI/CD:** GitHub Actions; deploy Docker imajı → Render (DB: Neon)
+- **Docker:** kökteki `Dockerfile` (Node → Maven → JRE) tam uygulamayı üretir; `docker compose up --build` = `db` + `app`
 - **Test ayrımı:** `*Test.java` = unit (Surefire), `*IT.java` = integration (Failsafe), `*E2ETest.java` = Selenium (ayrı profil)
 
 ## Tema (frontend)
@@ -24,7 +25,9 @@ Askeri, sade, yüksek kontrastlı; gereksiz animasyon yok. Renkler `frontend/src
 
 ## Komutlar (Windows / PowerShell)
 ```powershell
-docker compose up -d                      # PostgreSQL (localhost:5433)
+docker compose up -d db                   # geliştirme: yalnızca PostgreSQL (localhost:5433)
+docker compose up --build                 # tam uygulama container'da (8080 portunu tutar)
+node scripts/izlenebilirlik.mjs           # docs/izlenebilirlik.md'yi yeniden üretir
 
 cd frontend; npm install                  # ilk kurulum
 npm run build                             # çıktı → backend/src/main/resources/static (git'e girmez)
@@ -34,8 +37,15 @@ cd backend
 $env:JAVA_HOME = "C:\Program Files\Java\jdk-21"
 .\mvnw.cmd spring-boot:run                # http://localhost:8080
 .\mvnw.cmd test                           # yalnızca unit testler (*Test.java)
-.\mvnw.cmd verify                         # unit + integration (*IT.java), Postgres gerekir
+.\mvnw.cmd verify                         # unit + integration (*IT.java) + kapsam kapısı, Postgres gerekir
 ```
+
+## Test veritabanı ve kapsam
+- Her `*IT` sınıfı `IntegrationTestBase`'i (veya `ApiTestSupport`'u) genişletir: `test` profili, `TEST_DB_URL` (varsayılan `localhost:5433/casfms_test`). Veritabanı her çalıştırmanın başında bir kez Flyway clean + migrate ile kurulur. Clean yalnızca bu profilde açıktır; adı `_test` ile bitmeyen veritabanında testler başlamaz.
+- JaCoCo raporu (unit + integration birleşik): `backend/target/site/jacoco-merged/index.html` ve `jacoco.xml`.
+- Kalite kapısı (`pom.xml`, `jacoco.*.minimum`): birleşik satır kapsamı **en az %92**; `calc` ve `route` paketlerinin her birinde satır **en az %95**, dal **en az %90**. Altında `verify` başarısız olur.
+- Kapsam dışı: `dto` ve `config` paketleri, `CasFmsApplication`, `*Exception` sınıfları.
+- Test veya REQ eklenince `node scripts/izlenebilirlik.mjs` çalıştırılır; `docs/izlenebilirlik.md` elle düzenlenmez.
 
 IDE: IntelliJ IDEA Ultimate. Paylaşılan run configuration'lar `.run/` klasöründe (Maven tipi backend, npm tipi frontend, JDK SDK adı "21"). Yeni bir çalıştırma ihtiyacı olursa oraya ekle.
 
