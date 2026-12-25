@@ -28,3 +28,10 @@ export const ROLE_HOME: Record<Role, string> = {
   PLANNER: '/planner/dashboard',
   PILOT: '/pilot/dashboard',
 }
+
+/** Görevin, rolün kendi ekranındaki adresi; görev ekranı olmayan rollerde null. */
+export function missionPath(role: Role, missionId: number): string | null {
+  if (role === 'PLANNER') return `/planner/missions/${missionId}`
+  if (role === 'PILOT') return `/pilot/missions/${missionId}`
+  return null
+}

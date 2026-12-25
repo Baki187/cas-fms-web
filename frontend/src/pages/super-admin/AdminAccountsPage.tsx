@@ -8,7 +8,7 @@ const ROLES: Role[] = ['ADMIN', 'SUPER_ADMIN']
 export default function AdminAccountsPage() {
   return (
     <UserManagement
-      title="Yönetici Hesapları"
+      title="Yönetici hesapları"
       resource="admin"
       itemLabel="Yönetici"
       api={adminAccountsApi}

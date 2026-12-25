@@ -29,19 +29,43 @@ const oneDecimalTr = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 1, 
 
 type Num = number | null | undefined
 
+const exactTr = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 3 })
+
+/** Tablo hücresi, birim başlıkta: "27.450" */
+export function formatInteger(value: Num): string {
+  return value == null ? '—' : integerTr.format(value)
+}
+
+/** Tablo hücresi, birim başlıkta: "108,9" */
+export function formatOneDecimal(value: Num): string {
+  return value == null ? '—' : oneDecimalTr.format(value)
+}
+
+/** Envanter tabloları: kayıtlı değer yuvarlanmadan, binlik ayraçlı ("2.000", "7,5") */
+export function formatExact(value: Num): string {
+  return value == null ? '—' : exactTr.format(value)
+}
+
+const positionTr = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 3 })
+
+/** İstasyon konumu (metre, birim başlıkta): "-2,20" */
+export function formatPosition(value: Num): string {
+  return value == null ? '—' : positionTr.format(value)
+}
+
 /** Ağırlık / yakıt: "27.450 lb" */
 export function formatLb(value: Num): string {
-  return value == null ? '—' : `${integerTr.format(value)} lb`
+  return value == null ? '—' : `${formatInteger(value)} lb`
 }
 
 /** Yakıt akışı: "3.000 lb/saat" */
 export function formatLbPerHr(value: Num): string {
-  return value == null ? '—' : `${integerTr.format(value)} lb/saat`
+  return value == null ? '—' : `${formatInteger(value)} lb/saat`
 }
 
 /** Mesafe: "123,4 NM" */
 export function formatNm(value: Num): string {
-  return value == null ? '—' : `${oneDecimalTr.format(value)} NM`
+  return value == null ? '—' : `${formatOneDecimal(value)} NM`
 }
 
 /** Hız: "450 kt" */

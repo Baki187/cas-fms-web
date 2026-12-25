@@ -3,7 +3,10 @@ import { settingsApi } from '../../api/system'
 import ConfirmDialog from '../../components/ConfirmDialog'
 import Page from '../../components/Page'
 import { refreshAnnouncement } from '../../components/SystemAnnouncement'
-import { btnPrimary, inputBase, labelClass } from '../../components/ui'
+import Button from '../../components/ui/Button'
+import Loading from '../../components/ui/Loading'
+import Panel from '../../components/ui/Panel'
+import { fieldClass, labelClass } from '../../components/ui/styles'
 import { errorMessageWithFields } from '../../api/client'
 import { useToast } from '../../context/ToastContext'
 import { useApiData } from '../../hooks/useApiData'
@@ -40,12 +43,11 @@ export default function SystemSettingsPage() {
   const maintenance = find('maintenance_mode')
 
   return (
-    <Page title="Sistem Ayarları" error={saveError ?? loadError} onDismissError={saveError ? () => setSaveError(null) : undefined}>
-      {loading && !data && <p className="font-mono text-xs tracking-wider text-muted">YÜKLENİYOR…</p>}
+    <Page title="Sistem ayarları" section="Sistem" error={saveError ?? loadError} onDismissError={saveError ? () => setSaveError(null) : undefined}>
+      {loading && !data && <Loading />}
       {text && active && maintenance && (
-        <div className="max-w-2xl space-y-6">
-          <section className="border border-line bg-panel p-5">
-            <h2 className="mb-4 font-mono text-sm font-bold uppercase tracking-widest text-fg">Sistem Duyurusu</h2>
+        <div className="grid items-start gap-4 xl:grid-cols-2">
+          <Panel title="Sistem duyurusu">
             <AnnouncementText
               key={text.value}
               saved={text.value}
@@ -62,10 +64,9 @@ export default function SystemSettingsPage() {
               onToggle={(on) => save('announcement_active', String(on), on ? 'Duyuru yayınlandı' : 'Duyuru kaldırıldı')}
             />
             <LastChange setting={active} />
-          </section>
+          </Panel>
 
-          <section className="border border-line bg-panel p-5">
-            <h2 className="mb-4 font-mono text-sm font-bold uppercase tracking-widest text-fg">Bakım</h2>
+          <Panel title="Bakım">
             <Switch
               label="Bakım modu"
               description="Açıkken Süper Yönetici dışındaki kullanıcılar giriş yapamaz, açık oturumlar kapatılır."
@@ -77,15 +78,15 @@ export default function SystemSettingsPage() {
               }
             />
             <LastChange setting={maintenance} />
-          </section>
+          </Panel>
         </div>
       )}
 
       {confirmMaintenance && (
         <ConfirmDialog
-          title="Bakım Modunu Aç"
+          title="Bakım modunu aç"
           message="Bakım modu açılırsa Süper Yönetici dışındaki tüm kullanıcılar sistemden çıkarılacak. Devam edilsin mi?"
-          confirmLabel="Bakım Modunu Aç"
+          confirmLabel="Bakım modunu aç"
           busy={busy}
           onConfirm={async () => {
             await save('maintenance_mode', 'true', 'Bakım modu açıldı')
@@ -115,21 +116,20 @@ function AnnouncementText({ saved, busy, onSave }: { saved: string; busy: boolea
         maxLength={MAX_ANNOUNCEMENT_LENGTH}
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        className={`${inputBase} border-line`}
+        className={`${fieldClass} block w-full px-3 py-2`}
       />
       <div className="mt-1 flex items-center justify-between">
-        <span data-testid="setting-announcement-counter" className="font-mono text-xs text-muted">
+        <span data-testid="setting-announcement-counter" className="num text-small text-muted">
           {value.length} / {MAX_ANNOUNCEMENT_LENGTH}
         </span>
-        <button
-          type="button"
+        <Button
+          variant="primary"
           data-testid="setting-announcement-save-button"
           disabled={busy || trimmed === saved}
           onClick={() => onSave(trimmed)}
-          className={btnPrimary}
         >
           Kaydet
-        </button>
+        </Button>
       </div>
     </div>
   )
@@ -147,10 +147,10 @@ interface SwitchProps {
 /** Açık / kapalı anahtarı (`aria-checked`). */
 function Switch({ label, description, testId, checked, disabled, onToggle }: SwitchProps) {
   return (
-    <div className="mt-4 flex items-center justify-between gap-6">
+    <div className="mt-4 flex items-center justify-between gap-6 border-t border-line pt-4 first:mt-0 first:border-t-0 first:pt-0">
       <div>
-        <div className="text-sm text-fg">{label}</div>
-        <p className="text-xs text-muted">{description}</p>
+        <div className="font-medium">{label}</div>
+        <p className="text-small text-muted">{description}</p>
       </div>
       <button
         type="button"
@@ -160,11 +160,15 @@ function Switch({ label, description, testId, checked, disabled, onToggle }: Swi
         data-testid={testId}
         disabled={disabled}
         onClick={() => onToggle(!checked)}
-        className={`w-24 shrink-0 border px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-widest disabled:cursor-not-allowed disabled:opacity-40 ${
-          checked ? 'border-warn bg-warn text-bg' : 'border-line text-muted enabled:hover:border-fg'
-        }`}
+        className="flex h-10 shrink-0 items-center gap-3 rounded-control px-2 font-display font-semibold enabled:hover:bg-inset disabled:cursor-not-allowed"
       >
-        {checked ? 'Açık' : 'Kapalı'}
+        <span className={checked ? 'text-warn' : 'text-muted'}>{checked ? 'Açık' : 'Kapalı'}</span>
+        <span
+          aria-hidden
+          className={`flex h-6 w-11 items-center rounded-full border px-0.5 ${checked ? 'justify-end border-warn bg-warn' : 'border-control bg-bg'}`}
+        >
+          <span className={`size-4.5 rounded-full ${checked ? 'bg-bg' : 'bg-muted'}`} />
+        </span>
       </button>
     </div>
   )
@@ -173,7 +177,7 @@ function Switch({ label, description, testId, checked, disabled, onToggle }: Swi
 function LastChange({ setting }: { setting: SystemSetting }) {
   if (!setting.updatedBy) return null
   return (
-    <p className="mt-1 font-mono text-[11px] text-muted">
+    <p className="num mt-1 text-small text-muted">
       Son değişiklik: {setting.updatedBy}, {formatDateTime(setting.updatedAt)}
     </p>
   )

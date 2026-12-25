@@ -1,7 +1,8 @@
 import { Link, useNavigate } from 'react-router-dom'
 import type { AuditLog } from '../../types/admin'
 import AuditLogTable from '../AuditLogTable'
-import Panel from '../mission/Panel'
+import Panel from '../ui/Panel'
+import { linkClass } from '../ui/styles'
 
 const AUDIT_LOGS = '/admin/audit-logs'
 
@@ -9,11 +10,17 @@ const AUDIT_LOGS = '/admin/audit-logs'
 export default function RecentAuditLogs({ logs }: { logs: AuditLog[] }) {
   const navigate = useNavigate()
   return (
-    <Panel title="Son Denetim Kayıtları">
-      <AuditLogTable resource="dash-audit-log" rows={logs} onRowClick={() => navigate(AUDIT_LOGS)} />
-      <Link to={AUDIT_LOGS} data-testid="dash-audit-log-all" className="mt-3 inline-block font-mono text-xs text-accent hover:underline">
-        Tümünü gör
-      </Link>
+    <Panel
+      title="Son denetim kayıtları"
+      flush
+      className="min-w-0"
+      actions={
+        <Link to={AUDIT_LOGS} data-testid="dash-audit-log-all" className={`font-medium ${linkClass}`}>
+          Tümünü gör
+        </Link>
+      }
+    >
+      <AuditLogTable resource="dash-audit-log" rows={logs} onRowClick={() => navigate(AUDIT_LOGS)} framed={false} />
     </Panel>
   )
 }

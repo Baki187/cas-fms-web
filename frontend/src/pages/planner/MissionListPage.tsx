@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Plus } from 'lucide-react'
 import { catalogApi, plannerApi } from '../../api/missions'
 import ConfirmDialog from '../../components/ConfirmDialog'
 import DataTable from '../../components/DataTable'
@@ -7,9 +8,9 @@ import type { Column } from '../../components/DataTable'
 import FormFields, { emptyValues, toRequestBody } from '../../components/FormFields'
 import type { FieldDef, FormValues } from '../../components/FormFields'
 import FormModal from '../../components/FormModal'
-import Page from '../../components/Page'
+import Page, { PageActions } from '../../components/Page'
 import MissionStatusBadge from '../../components/mission/MissionStatusBadge'
-import { btnDanger, btnPrimary } from '../../components/ui'
+import Button from '../../components/ui/Button'
 import { useToast } from '../../context/ToastContext'
 import { useApiData } from '../../hooks/useApiData'
 import { useFormErrors } from '../../hooks/useFormErrors'
@@ -26,7 +27,7 @@ interface MissionRow extends MissionSummary {
 
 const CREATE_FIELDS: FieldDef[] = [
   { name: 'name', label: 'Görev adı', type: 'text' },
-  { name: 'loiterMinutes', label: 'Bekleme süresi (dk)', type: 'number', placeholder: '0–240' },
+  { name: 'loiterMinutes', label: 'Bekleme süresi', type: 'number', unit: 'dk', hint: '0–240' },
 ]
 
 /**
@@ -45,14 +46,14 @@ async function loadMissions(): Promise<MissionRow[]> {
 }
 
 const COLUMNS: Column<MissionRow>[] = [
-  { header: 'Görev adı', render: (m) => m.name, className: 'font-bold' },
+  { header: 'Görev adı', render: (m) => m.name, className: 'font-semibold' },
   {
     header: 'Uçak',
     render: (m) =>
       m.aircraftTailNumber ? (
         <span>
-          <span className="font-mono">{m.aircraftTailNumber}</span>
-          {m.aircraftTypeName && <span className="text-muted"> — {m.aircraftTypeName}</span>}
+          <span className="num font-semibold">{m.aircraftTailNumber}</span>
+          {m.aircraftTypeName && <span className="ml-2 text-muted">{m.aircraftTypeName}</span>}
         </span>
       ) : (
         <span className="text-muted">—</span>
@@ -65,13 +66,13 @@ const COLUMNS: Column<MissionRow>[] = [
     render: (m) => (
       <span
         data-testid={`mission-last-calc-${m.id}`}
-        className={`font-mono text-xs font-bold ${m.lastFeasible == null ? 'text-muted' : m.lastFeasible ? 'text-accent' : 'text-danger'}`}
+        className={`font-display font-semibold whitespace-nowrap ${m.lastFeasible == null ? 'text-muted' : m.lastFeasible ? 'text-ok' : 'text-danger'}`}
       >
         {m.lastFeasible == null ? '—' : m.lastFeasible ? 'UYGUN' : 'UYGUN DEĞİL'}
       </span>
     ),
   },
-  { header: 'Son güncelleme', render: (m) => formatDateTime(m.updatedAt), className: 'font-mono whitespace-nowrap' },
+  { header: 'Son güncelleme', render: (m) => formatDateTime(m.updatedAt), className: 'num whitespace-nowrap' },
 ]
 
 /** /planner/missions — Görevlerim (REQ-MSN-01). */
@@ -127,36 +128,36 @@ export default function MissionListPage() {
 
   return (
     <Page title="Görevlerim" error={pageErrors.message ?? error} onDismissError={pageErrors.clear}>
-      <div className="mb-3 flex justify-end">
-        <button type="button" data-testid="mission-add-button" onClick={openCreate} className={btnPrimary}>
-          + Yeni Görev
-        </button>
-      </div>
+      <PageActions>
+        <Button variant="primary" size="lg" icon={Plus} data-testid="mission-add-button" onClick={openCreate}>
+          Yeni görev
+        </Button>
+      </PageActions>
 
       <DataTable
         resource="mission"
         columns={COLUMNS}
         rows={data}
         loading={loading}
-        emptyMessage="Henüz görev yok. “Yeni Görev” ile başlayın."
+        emptyMessage="Henüz görev yok. İlk görevinizi oluşturun."
+        emptyAction={
+          <Button icon={Plus} data-testid="mission-empty-action" onClick={openCreate}>
+            Yeni görev
+          </Button>
+        }
         onRowClick={(m) => navigate(`/planner/missions/${m.id}`)}
         actions={(m) =>
           EDITABLE_STATUSES.includes(m.status) ? (
-            <button
-              type="button"
-              data-testid={`mission-delete-${m.id}`}
-              onClick={() => setDeleting(m)}
-              className={btnDanger}
-            >
+            <Button variant="danger" data-testid={`mission-delete-${m.id}`} onClick={() => setDeleting(m)}>
               Sil
-            </button>
+            </Button>
           ) : null
         }
       />
 
       {creating && (
         <FormModal
-          title="Yeni Görev"
+          title="Yeni görev"
           resource="mission"
           error={formErrors.message}
           submitting={submitting}
@@ -176,7 +177,7 @@ export default function MissionListPage() {
 
       {deleting && (
         <ConfirmDialog
-          title="Görevi Sil"
+          title="Görevi sil"
           message={`"${deleting.name}" silinsin mi? Yükleme, rota ve hesap geçmişi de silinir. Bu işlem geri alınamaz.`}
           confirmLabel="Sil"
           busy={deleteBusy}

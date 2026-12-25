@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { errorMessage } from '../../../api/client'
 import { plannerApi } from '../../../api/missions'
-import Panel from '../../../components/mission/Panel'
 import LazyHangar from '../../../components/hangar/LazyHangar'
 import { toHangarStations } from '../../../components/hangar/stations'
 import RatioBar from '../../../components/mission/RatioBar'
-import { btnPrimary, inputBase } from '../../../components/ui'
+import Button from '../../../components/ui/Button'
+import Loading from '../../../components/ui/Loading'
+import Notice from '../../../components/ui/Notice'
+import Panel from '../../../components/ui/Panel'
+import Readout from '../../../components/ui/Readout'
+import { selectClass, thClass } from '../../../components/ui/styles'
 import { useDraft } from '../../../hooks/useDraft'
 import type { AircraftTypeDetail, LoadoutPreview } from '../../../types/mission'
-import { formatDrag, formatLb, formatLbPerHr } from '../../../utils/format'
+import { formatDrag, formatInteger, formatLb, formatLbPerHr } from '../../../utils/format'
 import type { EditTabProps } from './types'
 
 const PREVIEW_DELAY_MS = 300
@@ -75,13 +79,13 @@ export default function LoadoutTab({
 
   if (!mission.aircraft) {
     return (
-      <p data-testid="loadout-no-aircraft" className="border border-warn/60 bg-warn/10 px-4 py-3 text-sm text-warn">
+      <Notice tone="warn" testId="loadout-no-aircraft">
         Önce Genel sekmesinden uçak seçin.
-      </p>
+      </Notice>
     )
   }
   if (!typeDetail) {
-    return <p className="font-mono text-xs text-muted">YÜKLENİYOR…</p>
+    return <Loading />
   }
 
   async function save() {
@@ -104,125 +108,118 @@ export default function LoadoutTab({
   function selectStation(stationNo: number) {
     setSelectedStation(stationNo)
     const select = tableRef.current?.querySelector<HTMLSelectElement>(`[data-testid="loadout-select-${stationNo}"]`)
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     select?.focus({ preventScroll: true })
-    select?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    select?.scrollIntoView({ block: 'nearest', behavior: reducedMotion ? 'auto' : 'smooth' })
   }
 
   return (
-    <div>
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Panel title={`${type.name} — İstasyonlar`}>
-          <fieldset disabled={readOnly}>
-            <div className="overflow-x-auto border border-line">
-              <table ref={tableRef} data-testid="loadout-table" className="w-full border-collapse text-sm">
-                <thead>
-                  <tr className="border-b border-line bg-bg text-left text-xs uppercase tracking-wider text-muted">
-                    <th className="px-3 py-2 font-normal">No</th>
-                    <th className="px-3 py-2 text-right font-normal">Azami yük</th>
-                    <th className="px-3 py-2 font-normal">Harici yük</th>
-                    <th className="px-3 py-2 text-right font-normal">Ağırlık</th>
-                    <th className="px-3 py-2 text-right font-normal">Drag index</th>
+    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <Panel title={`${type.name} istasyonları`} flush>
+        <fieldset disabled={readOnly}>
+          <div className="overflow-x-auto">
+            <table ref={tableRef} data-testid="loadout-table" className="w-full border-collapse">
+              <thead>
+                <tr className="bg-inset">
+                  <th className={thClass}>No</th>
+                  <th className={thClass}>Harici yük</th>
+                  <th className={`${thClass} text-right`}>Ağırlık (lb)</th>
+                  <th className={`${thClass} text-right`}>Azami (lb)</th>
+                  <th className={`${thClass} text-right`}>Drag index</th>
+                </tr>
+              </thead>
+              <tbody>
+                {typeDetail.hardpoints.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="px-3 py-6 text-center text-muted">
+                      Bu uçak tipinde istasyon tanımlı değil
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {typeDetail.hardpoints.length === 0 && (
-                    <tr>
-                      <td colSpan={5} className="px-3 py-6 text-center text-muted">
-                        Bu uçak tipinde istasyon tanımlı değil
+                )}
+                {typeDetail.hardpoints.map(({ hardpoint, compatibleMunitions }) => {
+                  const selectedId = draft[hardpoint.id] ?? ''
+                  const selected = compatibleMunitions.find((m) => String(m.id) === selectedId)
+                  const overload = selected != null && selected.weightLb > hardpoint.maxLoadLb
+                  return (
+                    <tr
+                      key={hardpoint.id}
+                      data-testid={`loadout-station-${hardpoint.stationNo}`}
+                      data-selected={selectedStation === hardpoint.stationNo}
+                      className="border-t border-line data-[selected=true]:bg-action/10 data-[selected=true]:[&>td:first-child]:shadow-[inset_3px_0_0_var(--color-action)]"
+                    >
+                      <td className="num px-3 py-1 font-semibold">{hardpoint.stationNo}</td>
+                      <td className="w-full min-w-36 px-3 py-1">
+                        <select
+                          data-testid={`loadout-select-${hardpoint.stationNo}`}
+                          aria-label={`İstasyon ${hardpoint.stationNo} yükü`}
+                          aria-invalid={overload || undefined}
+                          value={selectedId}
+                          onFocus={() => setSelectedStation(hardpoint.stationNo)}
+                          onChange={(e) => setDraft((prev) => ({ ...prev, [hardpoint.id]: e.target.value }))}
+                          className={`${selectClass} w-full`}
+                        >
+                          <option value="">Boş</option>
+                          {compatibleMunitions.map((m) => (
+                            <option key={m.id} value={m.id}>
+                              {m.name}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                      <td
+                        data-testid={`loadout-weight-${hardpoint.stationNo}`}
+                        className={`num px-3 py-1 text-right ${overload ? 'font-semibold text-danger' : ''}`}
+                      >
+                        {formatInteger(selected?.weightLb)}
+                      </td>
+                      <td className="num px-3 py-1 text-right text-muted">{formatInteger(hardpoint.maxLoadLb)}</td>
+                      <td data-testid={`loadout-drag-${hardpoint.stationNo}`} className="num px-3 py-1 text-right">
+                        {formatDrag(selected?.dragIndex)}
                       </td>
                     </tr>
-                  )}
-                  {typeDetail.hardpoints.map(({ hardpoint, compatibleMunitions }) => {
-                    const selectedId = draft[hardpoint.id] ?? ''
-                    const selected = compatibleMunitions.find((m) => String(m.id) === selectedId)
-                    const overload = selected != null && selected.weightLb > hardpoint.maxLoadLb
-                    return (
-                      <tr
-                        key={hardpoint.id}
-                        data-testid={`loadout-station-${hardpoint.stationNo}`}
-                        data-selected={selectedStation === hardpoint.stationNo}
-                        className="border-b border-line last:border-b-0 data-[selected=true]:bg-accent/10"
-                      >
-                        <td className="px-3 py-2 font-mono">{hardpoint.stationNo}</td>
-                        <td className="px-3 py-2 text-right font-mono">{formatLb(hardpoint.maxLoadLb)}</td>
-                        <td className="px-3 py-2">
-                          <select
-                            data-testid={`loadout-select-${hardpoint.stationNo}`}
-                            aria-label={`İstasyon ${hardpoint.stationNo} yükü`}
-                            value={selectedId}
-                            onFocus={() => setSelectedStation(hardpoint.stationNo)}
-                            onChange={(e) => setDraft((prev) => ({ ...prev, [hardpoint.id]: e.target.value }))}
-                            className={`${inputBase} py-1 ${overload ? 'border-danger' : 'border-line'}`}
-                          >
-                            <option value="">Boş</option>
-                            {compatibleMunitions.map((m) => (
-                              <option key={m.id} value={m.id}>
-                                {m.name}
-                              </option>
-                            ))}
-                          </select>
-                        </td>
-                        <td
-                          data-testid={`loadout-weight-${hardpoint.stationNo}`}
-                          className={`px-3 py-2 text-right font-mono ${overload ? 'text-danger' : ''}`}
-                        >
-                          {selected ? formatLb(selected.weightLb) : '—'}
-                        </td>
-                        <td data-testid={`loadout-drag-${hardpoint.stationNo}`} className="px-3 py-2 text-right font-mono">
-                          {selected ? formatDrag(selected.dragIndex) : '—'}
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </fieldset>
-          <div className="mt-3 flex justify-end">
-            <button
-              type="button"
-              data-testid="loadout-save-button"
-              disabled={readOnly || saving || !dirty}
-              onClick={save}
-              className={btnPrimary}
-            >
-              {saving ? 'Kaydediliyor…' : 'Kaydet'}
-            </button>
+                  )
+                })}
+              </tbody>
+            </table>
           </div>
-        </Panel>
+        </fieldset>
+        <div className="flex justify-end border-t border-line px-4 py-3">
+          <Button variant="primary" data-testid="loadout-save-button" disabled={readOnly || saving || !dirty} onClick={save}>
+            {saving ? 'Kaydediliyor…' : 'Kaydet'}
+          </Button>
+        </div>
+      </Panel>
 
-        <Panel title="Canlı Gösterge" testId="loadout-gauges">
-          {previewError && <p data-testid="gauge-error" className="mb-3 text-xs text-danger">{previewError}</p>}
-          <dl className="grid grid-cols-3 gap-3">
-            <Gauge label="Drag index" testId="gauge-drag-index" value={formatDrag(preview?.totalDragIndex)} />
-            <Gauge label="Brüt ağırlık" testId="gauge-gross-weight" value={formatLb(preview?.grossWeightLb)} />
-            <Gauge label="Yakıt akışı" testId="gauge-fuel-flow" value={formatLbPerHr(preview?.fuelFlowLbPerHr)} />
+      <div className="min-w-0 space-y-4">
+        <Panel title="Canlı gösterge" testId="loadout-gauges">
+          {previewError && (
+            <Notice tone="danger" testId="gauge-error" className="mb-3">
+              {previewError}
+            </Notice>
+          )}
+          <dl className="mb-3 grid grid-cols-3 gap-2">
+            <Readout label="Drag index" testId="gauge-drag-index" value={formatDrag(preview?.totalDragIndex)} tone="text-ok" />
+            <Readout label="Brüt ağırlık" testId="gauge-gross-weight" value={formatLb(preview?.grossWeightLb)} tone="text-ok" />
+            <Readout label="Yakıt akışı" testId="gauge-fuel-flow" value={formatLbPerHr(preview?.fuelFlowLbPerHr)} tone="text-ok" />
           </dl>
-          <div className="mt-4">
-            <RatioBar
-              testId="gauge-weight-bar"
-              label="Brüt ağırlık / MTOW"
-              value={preview?.grossWeightLb ?? null}
-              max={type.mtowLb}
-              caption={`${formatLb(preview?.grossWeightLb)} / ${formatLb(type.mtowLb)}`}
-            />
-          </div>
-          <div className="mt-4">
-            <h3 className="mb-1 text-xs uppercase tracking-wider text-muted">Uyarılar</h3>
-            <ul data-testid="gauge-warnings" className="space-y-1 text-sm">
-              {preview && preview.warnings.length === 0 && <li className="text-muted">Uyarı yok</li>}
-              {preview?.warnings.map((w) => (
-                <li key={w} className="border-l-2 border-warn pl-2 text-warn">
-                  {w}
-                </li>
-              ))}
-            </ul>
-          </div>
+          <RatioBar
+            testId="gauge-weight-bar"
+            label="Brüt ağırlık / MTOW"
+            value={preview?.grossWeightLb ?? null}
+            max={type.mtowLb}
+            caption={`${formatLb(preview?.grossWeightLb)} / ${formatLb(type.mtowLb)}`}
+          />
+          <ul data-testid="gauge-warnings" aria-label="Uyarılar" className="mt-3 space-y-2">
+            {preview && preview.warnings.length === 0 && <li className="text-small text-muted">Uyarı yok</li>}
+            {preview?.warnings.map((w) => (
+              <Notice key={w} tone="warn" as="li">
+                {w}
+              </Notice>
+            ))}
+          </ul>
         </Panel>
-      </div>
 
-      {opened && (
-        <div className="mt-4">
+        {opened && (
           <LazyHangar
             modelFile={type.modelFile}
             tailNumber={mission.aircraft.tailNumber}
@@ -230,19 +227,8 @@ export default function LoadoutTab({
             selectedStation={selectedStation}
             onSelectStation={readOnly ? undefined : selectStation}
           />
-        </div>
-      )}
-    </div>
-  )
-}
-
-function Gauge({ label, testId, value }: { label: string; testId: string; value: string }) {
-  return (
-    <div className="border border-line bg-bg px-3 py-2">
-      <dt className="text-xs uppercase tracking-wider text-muted">{label}</dt>
-      <dd data-testid={testId} className="font-mono text-lg font-bold text-accent">
-        {value}
-      </dd>
+        )}
+      </div>
     </div>
   )
 }

@@ -11,7 +11,7 @@ export default function AppLayout() {
       <SystemAnnouncement />
       <div className="flex flex-1">
         <SideNav />
-        <main className="min-w-0 flex-1 p-6">
+        <main className="min-w-0 max-w-[1760px] flex-1 p-6">
           <Outlet />
         </main>
       </div>

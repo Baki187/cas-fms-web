@@ -1,3 +1,5 @@
+import { LEVEL_BG, LEVEL_TEXT, ratioLevel } from './ratio'
+
 interface RatioBarProps {
   testId: string
   label: string
@@ -9,21 +11,18 @@ interface RatioBarProps {
 
 /** Değer / sınır çubuğu: %90 üstü amber, %100 üstü kırmızı. */
 export default function RatioBar({ testId, label, value, max, caption }: RatioBarProps) {
-  const ratio = value != null && max != null && max > 0 ? value / max : null
-  const level = ratio == null ? 'none' : ratio > 1 ? 'danger' : ratio > 0.9 ? 'warn' : 'ok'
-  const color = { none: 'bg-line', ok: 'bg-accent', warn: 'bg-warn', danger: 'bg-danger' }[level]
-  const textColor = { none: 'text-muted', ok: 'text-accent', warn: 'text-warn', danger: 'text-danger' }[level]
-
+  const { ratio, level } = ratioLevel(value, max)
   return (
     <div data-testid={testId} data-level={level}>
-      <div className="mb-1 flex justify-between text-xs uppercase tracking-wider text-muted">
-        <span>{label}</span>
-        <span className={`font-mono ${textColor}`}>{ratio == null ? '—' : `%${Math.round(ratio * 100)}`}</span>
+      <div className="mb-1 flex flex-wrap justify-between gap-x-4 text-small text-muted">
+        <span className="font-medium">{label}</span>
+        <span className="num">
+          {caption} <span className={`ml-2 font-semibold ${LEVEL_TEXT[level]}`}>{ratio == null ? '—' : `%${Math.round(ratio * 100)}`}</span>
+        </span>
       </div>
-      <div className="h-3 w-full border border-line bg-bg">
-        <div className={`h-full ${color}`} style={{ width: `${Math.min(100, (ratio ?? 0) * 100)}%` }} />
+      <div className="h-2.5 w-full rounded-panel bg-inset">
+        <div className={`h-full rounded-panel ${LEVEL_BG[level]}`} style={{ width: `${Math.min(100, (ratio ?? 0) * 100)}%` }} />
       </div>
-      <div className="mt-1 text-right font-mono text-xs text-muted">{caption}</div>
     </div>
   )
 }

@@ -7,7 +7,7 @@ import type { Column } from './DataTable'
 
 function columns(resource: string): Column<AuditLog>[] {
   return [
-    { header: 'Zaman', render: (l) => formatDateTime(l.createdAt), className: 'font-mono whitespace-nowrap' },
+    { header: 'Zaman', render: (l) => formatDateTime(l.createdAt), className: 'num whitespace-nowrap' },
     { header: 'İşlemi yapan', render: (l) => `${l.actorFullName} (${l.actorServiceNumber})` },
     { header: 'İşlem', render: (l) => AUDIT_ACTION_LABELS[l.action] ?? l.action },
     { header: 'Hedef', render: auditTargetLabel },
@@ -15,7 +15,7 @@ function columns(resource: string): Column<AuditLog>[] {
       header: 'Eski → Yeni',
       render: (l) => (
         <span data-testid={`${resource}-change-${l.id}`}>
-          {auditValueLabel(l, l.oldValue)} <span className="text-accent">→</span> {auditValueLabel(l, l.newValue)}
+          {auditValueLabel(l, l.oldValue)} <span className="text-muted">→</span> {auditValueLabel(l, l.newValue)}
         </span>
       ),
     },
@@ -28,10 +28,11 @@ interface AuditLogTableProps {
   rows: AuditLog[] | null
   loading?: boolean
   onRowClick?: () => void
+  framed?: boolean
 }
 
 /** Denetim kayıtları tablosu (Denetim Kayıtları sayfası ve panolar). */
-export default function AuditLogTable({ resource, rows, loading, onRowClick }: AuditLogTableProps) {
+export default function AuditLogTable({ resource, rows, loading, onRowClick, framed }: AuditLogTableProps) {
   const cols = useMemo(() => columns(resource), [resource])
   return (
     <DataTable
@@ -41,6 +42,7 @@ export default function AuditLogTable({ resource, rows, loading, onRowClick }: A
       loading={loading}
       emptyMessage="Henüz denetim kaydı yok"
       onRowClick={onRowClick}
+      framed={framed}
     />
   )
 }

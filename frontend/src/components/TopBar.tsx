@@ -1,7 +1,9 @@
 import { Link, useNavigate } from 'react-router-dom'
+import { LogOut } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { ROLE_LABELS } from '../types/auth'
 import NotificationBell from './NotificationBell'
+import Button from './ui/Button'
 
 /** Giriş yapılmış sayfaların ortak üst çubuğu. */
 export default function TopBar() {
@@ -18,29 +20,24 @@ export default function TopBar() {
   }
 
   return (
-    <header className="flex items-center justify-between border-b border-line bg-panel px-6 py-3">
-      <span className="font-mono text-lg font-bold tracking-[0.3em] text-accent">CAS-FMS</span>
+    <header className="flex h-15 shrink-0 items-center justify-between border-b border-line bg-panel px-5">
+      <span className="font-display text-value font-semibold">CAS-FMS</span>
 
-      <div className="flex items-center gap-6">
+      <div className="flex items-center gap-4">
         <NotificationBell />
-        <div className="text-right">
-          <Link to="/profile" data-testid="nav-profile" title="Profilim" className="text-sm text-fg hover:text-accent hover:underline">
+        <div className="border-l border-line pl-4 text-right">
+          <Link to="/profile" data-testid="nav-profile" title="Profilim" className="font-medium hover:text-action hover:underline">
             <span data-testid="current-user">
               {user.rank} {user.fullName}
             </span>
           </Link>
-          <div data-testid="current-role" className="font-mono text-xs uppercase tracking-wider text-muted">
+          <div data-testid="current-role" className="text-small text-muted">
             {ROLE_LABELS[user.role]}
           </div>
         </div>
-        <button
-          type="button"
-          data-testid="logout-button"
-          onClick={handleLogout}
-          className="border border-line px-4 py-1.5 font-mono text-xs uppercase tracking-widest text-fg hover:border-danger hover:text-danger"
-        >
+        <Button icon={LogOut} data-testid="logout-button" onClick={handleLogout}>
           Çıkış
-        </button>
+        </Button>
       </div>
     </header>
   )

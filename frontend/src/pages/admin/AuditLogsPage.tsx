@@ -8,7 +8,7 @@ export default function AuditLogsPage() {
   const { data, loading, error } = useApiData(auditLogsApi.list)
 
   return (
-    <Page title="Denetim Kayıtları" error={error}>
+    <Page title="Denetim kayıtları" section="Kayıtlar" error={error}>
       <AuditLogTable resource="audit-log" rows={data} loading={loading} />
     </Page>
   )

@@ -1,5 +1,5 @@
 import Modal from './Modal'
-import { btnDanger, btnPrimary, btnSecondary } from './ui'
+import Button from './ui/Button'
 
 interface ConfirmDialogProps {
   title: string
@@ -25,19 +25,25 @@ export default function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
-  const size = large ? 'min-h-12 px-6 text-sm' : ''
+  const size = large ? 'xl' : 'md'
   return (
     <Modal title={title} testId="confirm-dialog" onClose={onCancel} width="max-w-md">
-      <p data-testid="confirm-message" className="px-5 py-4 text-sm text-fg">
+      <p data-testid="confirm-message" className="px-5 py-4 break-words">
         {message}
       </p>
       <footer className="flex justify-end gap-2 border-t border-line px-5 py-3">
-        <button type="button" data-testid="confirm-no" onClick={onCancel} className={`${btnSecondary} ${size}`}>
+        <Button data-testid="confirm-no" onClick={onCancel} size={size}>
           Vazgeç
-        </button>
-        <button type="button" data-testid="confirm-yes" onClick={onConfirm} disabled={busy} className={`${tone === 'primary' ? btnPrimary : btnDanger} ${size}`}>
+        </Button>
+        <Button
+          data-testid="confirm-yes"
+          onClick={onConfirm}
+          disabled={busy}
+          variant={tone === 'primary' ? 'primary' : 'danger-solid'}
+          size={size}
+        >
           {busy ? 'İşleniyor…' : confirmLabel}
-        </button>
+        </Button>
       </footer>
     </Modal>
   )

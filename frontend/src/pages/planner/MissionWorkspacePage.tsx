@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useLocation, useParams } from 'react-router-dom'
 import { errorMessage, errorMessageWithFields } from '../../api/client'
 import { catalogApi, plannerApi } from '../../api/missions'
 import ErrorBanner from '../../components/ErrorBanner'
 import LoadingScreen from '../../components/LoadingScreen'
+import BackLink from '../../components/mission/BackLink'
 import MissionStatusBadge from '../../components/mission/MissionStatusBadge'
+import { PageTitle } from '../../components/Page'
+import Notice from '../../components/ui/Notice'
+import Tabs from '../../components/ui/Tabs'
 import { useToast } from '../../context/ToastContext'
 import { EDITABLE_STATUSES } from '../../types/mission'
 import type { AircraftTypeDetail, Calculation, CalculationSummary, MissionDetail, Review } from '../../types/mission'
@@ -14,13 +18,14 @@ import LoadoutTab from './tabs/LoadoutTab'
 import RouteTab from './tabs/RouteTab'
 import SubmitTab from './tabs/SubmitTab'
 import type { Catalog } from './tabs/types'
+import { isNotAfter } from '../../utils/format'
 
 type TabKey = 'general' | 'loadout' | 'route' | 'calc' | 'submit'
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: 'general', label: 'Genel' },
   { key: 'loadout', label: 'Yükleme' },
-  { key: 'route', label: 'Rota ve Kısıtlı Bölgeler' },
+  { key: 'route', label: 'Rota ve kısıtlı bölgeler' },
   { key: 'calc', label: 'Hesap' },
   { key: 'submit', label: 'Gönder' },
 ]
@@ -30,7 +35,12 @@ const EDIT_TABS: TabKey[] = ['general', 'loadout', 'route']
 /** /planner/missions/{id} — Görev çalışma alanı. Sekmeler hep bağlı kalır; geçişte kaydedilmemiş taslak kaybolmaz. */
 export default function MissionWorkspacePage() {
   const { id } = useParams()
-  const missionId = Number(id)
+  const { key } = useLocation()
+  // Bildirimden (aynı veya başka) bir göreve geçilince ekran baştan kurulur: eski görevin taslağı taşınmaz, durum güncel gelir
+  return <MissionWorkspace key={key} missionId={Number(id)} />
+}
+
+function MissionWorkspace({ missionId }: { missionId: number }) {
   const showToast = useToast()
 
   const [mission, setMission] = useState<MissionDetail | null>(null)
@@ -129,9 +139,7 @@ export default function MissionWorkspacePage() {
     return (
       <section>
         <ErrorBanner message={loadError} />
-        <Link to="/planner/missions" data-testid="mission-back" className="text-sm text-accent hover:underline">
-          ← Görevlerim
-        </Link>
+        <BackLink to="/planner/missions" testId="mission-back" />
       </section>
     )
   }
@@ -142,59 +150,43 @@ export default function MissionWorkspacePage() {
   const readOnly = !EDITABLE_STATUSES.includes(mission.status)
   const lastRevision = reviews?.find((r) => r.decision === 'REVISION')
   const hasUnsaved = EDIT_TABS.some((key) => dirty[key])
+  // Görev son hesaptan sonra değiştiyse sonuç geçerli sayılmaz (REQ-FLOW-01 ile aynı kural)
+  const stale = latest != null && !isNotAfter(mission.updatedAt, latest.calculatedAt)
   const tabProps = { mission, readOnly, onSaved, onError, clearError }
 
   return (
     <section>
-      <Link to="/planner/missions" data-testid="mission-back" className="text-xs uppercase tracking-wider text-muted hover:text-accent">
-        ← Görevlerim
-      </Link>
-      <div className="mb-4 mt-1 flex flex-wrap items-center gap-4">
-        <h1 data-testid="page-title" className="font-mono text-xl font-bold uppercase tracking-widest text-accent">
-          {mission.name}
-        </h1>
+      <BackLink to="/planner/missions" testId="mission-back" />
+      <div className="mt-1 mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <PageTitle>{mission.name}</PageTitle>
         <MissionStatusBadge status={mission.status} />
       </div>
 
       {readOnly && (
-        <div data-testid="mission-readonly-banner" className="mb-4 border border-line bg-panel px-4 py-2 text-sm text-muted">
+        <Notice tone="info" testId="mission-readonly-banner" className="mb-4">
           Bu görev {mission.status === 'APPROVED' ? 'onaylandı' : 'incelemede'}; değiştirilemez.
-        </div>
+        </Notice>
       )}
       {mission.status === 'REVISION_REQUESTED' && lastRevision && (
-        <div data-testid="mission-revision-note" className="mb-4 border border-warn bg-warn/10 px-4 py-2 text-sm text-warn">
-          <span className="font-bold">Pilotun revizyon notu ({lastRevision.pilotRank} {lastRevision.pilotName}):</span>{' '}
+        <Notice tone="warn" testId="mission-revision-note" className="mb-4">
+          <span className="font-semibold">Pilotun revizyon notu ({lastRevision.pilotRank} {lastRevision.pilotName}):</span>{' '}
           {lastRevision.note}
-        </div>
+        </Notice>
       )}
 
       <ErrorBanner message={error} onClose={clearError} />
 
-      <div role="tablist" className="mb-5 flex flex-wrap border-b border-line">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.key}
-            data-testid={`mission-tab-${t.key}`}
-            onClick={() => setTab(t.key)}
-            className={`-mb-px border-b-2 px-4 py-2 font-mono text-xs font-bold uppercase tracking-widest ${
-              tab === t.key ? 'border-accent text-accent' : 'border-transparent text-muted hover:text-fg'
-            }`}
-          >
-            {t.label}
-            {dirty[t.key] && (
-              <span data-testid={`mission-tab-${t.key}-dirty`} title="Kaydedilmemiş değişiklik" className="ml-2 text-warn">
-                ●
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
+      <Tabs prefix="mission-tab" label="Görev bölümleri" tabs={TABS} selected={tab} dirty={dirty} onSelect={setTab} />
 
       <div hidden={tab !== 'general'}>
-        <GeneralTab {...tabProps} catalog={catalog} onDirtyChange={dirtyHandlers.general} />
+        <GeneralTab
+          {...tabProps}
+          catalog={catalog}
+          typeDetail={typeDetail}
+          latest={latest}
+          stale={stale}
+          onDirtyChange={dirtyHandlers.general}
+        />
       </div>
       <div hidden={tab !== 'loadout'}>
         {/* Uçak tipi değişince taslak sıfırlanır: istasyonlar tipe özgüdür */}
@@ -210,6 +202,7 @@ export default function MissionWorkspacePage() {
           internalFuelLb={typeDetail?.aircraftType.internalFuelLb ?? null}
           readOnly={readOnly}
           hasUnsaved={hasUnsaved}
+          stale={stale}
           onCalculate={calculate}
         />
       </div>
@@ -221,6 +214,7 @@ export default function MissionWorkspacePage() {
           reviews={reviews}
           hasUnsaved={hasUnsaved}
           onSubmit={submit}
+          onGoTo={setTab}
         />
       </div>
     </section>

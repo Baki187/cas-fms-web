@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Megaphone } from 'lucide-react'
 import { getAnnouncement } from '../api/system'
 
 const POLL_INTERVAL_MS = 60_000
@@ -35,9 +36,10 @@ export default function SystemAnnouncement() {
     <div
       data-testid="system-announcement"
       role="status"
-      className="border-b border-warn bg-warn/10 px-6 py-2 text-center text-sm font-bold break-words text-warn"
+      className="flex items-center justify-center gap-2.5 border-b border-warn/50 bg-warn/10 px-6 py-2 font-semibold text-warn"
     >
-      {text}
+      <Megaphone aria-hidden size={18} className="shrink-0" />
+      <span className="min-w-0 break-words">{text}</span>
     </div>
   )
 }

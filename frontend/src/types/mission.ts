@@ -162,11 +162,17 @@ export const MISSION_STATUS_LABELS: Record<MissionStatus, string> = {
   REVISION_REQUESTED: 'Revizyon İstendi',
 }
 
-export const MISSION_STATUS_TONES: Record<MissionStatus, BadgeTone> = {
+const MISSION_STATUS_TONES: Record<MissionStatus, BadgeTone> = {
   DRAFT: 'muted',
-  PENDING_REVIEW: 'warn',
+  PENDING_REVIEW: 'muted',
   APPROVED: 'ok',
-  REVISION_REQUESTED: 'danger',
+  REVISION_REQUESTED: 'warn',
+}
+
+/** İncelemede: planlamacı için nötr (sıra pilotta), pilot için amber (sıra onda). */
+export function missionStatusTone(status: MissionStatus, forPilot = false): BadgeTone {
+  if (forPilot && status === 'PENDING_REVIEW') return 'warn'
+  return MISSION_STATUS_TONES[status]
 }
 
 export const WAYPOINT_TYPE_LABELS: Record<WaypointType, string> = {

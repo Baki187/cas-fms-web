@@ -1,12 +1,14 @@
 import L from 'leaflet'
 import type { LeafletEventHandlerFnMap } from 'leaflet'
 import { useCallback, useEffect, useState } from 'react'
+import { Maximize } from 'lucide-react'
 import { Circle, MapContainer, Marker, Pane, Polyline, TileLayer, Tooltip, useMapEvents } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import './map.css'
 import type { WaypointType } from '../../types/mission'
 import { formatCoord, formatNm } from '../../utils/format'
-import { btnSecondary } from '../ui'
+import { COLORS } from '../../theme'
+import Button from '../ui/Button'
 import type { MapEditing, MissionMapProps } from './types'
 
 const NM_TO_M = 1852
@@ -95,144 +97,167 @@ export default function MissionMap({
   const onTilesLoaded = useCallback(() => setReady(true), [])
 
   return (
-    <div data-testid={testId} data-ready={ready ? 'true' : 'false'} className="relative isolate border border-line">
-      <MapContainer
-        ref={setMap}
-        center={DEFAULT_CENTER}
-        zoom={DEFAULT_ZOOM}
-        className={`mission-map w-full ${adding ? 'map-crosshair' : ''} ${className}`}
-      >
-        <TileLayer
-          className="map-tiles"
-          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-          maxZoom={19}
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors'
-          eventHandlers={{ load: onTilesLoaded }}
-        />
-        {editing && <ClickHandler editing={editing} />}
+    <div data-testid={testId} data-ready={ready ? 'true' : 'false'} className="overflow-hidden rounded-panel border border-line bg-panel">
+      <div className="relative isolate">
+        <MapContainer
+          ref={setMap}
+          center={DEFAULT_CENTER}
+          zoom={DEFAULT_ZOOM}
+          className={`mission-map w-full ${adding ? 'map-crosshair' : ''} ${className}`}
+        >
+          <TileLayer
+            className="map-tiles"
+            url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+            maxZoom={19}
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors'
+            eventHandlers={{ load: onTilesLoaded }}
+          />
+          {editing && <ClickHandler editing={editing} />}
 
-        {placedZones.map((z) => {
-          if (z.radiusNm == null) return null
-          const label = `${z.name} · ${formatNm(z.radiusNm)}`
-          return [
-            <Circle
-              key={`zone-${z.index}`}
-              center={[z.lat, z.lon]}
-              radius={z.radiusNm * NM_TO_M}
-              pathOptions={{ color: '#ff3b30', weight: 1.5, fillOpacity: 0.18 }}
+          {placedZones.map((z) => {
+            if (z.radiusNm == null) return null
+            const label = `${z.name} · ${formatNm(z.radiusNm)}`
+            return [
+              <Circle
+                key={`zone-${z.index}`}
+                center={[z.lat, z.lon]}
+                radius={z.radiusNm * NM_TO_M}
+                pathOptions={{ color: COLORS.danger, weight: 1.5, fillOpacity: 0.2 }}
+              >
+                <Tooltip sticky>{label}</Tooltip>
+              </Circle>,
+              <Circle
+                key={`margin-${z.index}`}
+                center={[z.lat, z.lon]}
+                radius={(z.radiusNm + SAFETY_MARGIN_NM) * NM_TO_M}
+                interactive={false}
+                pathOptions={{ color: COLORS.warn, weight: 1.25, dashArray: '6 6', fill: false }}
+              />,
+            ]
+          })}
+
+          {route.map((leg, i) => (
+            <Polyline
+              key={`leg-${i}-${routeStale}`}
+              positions={leg.path.map((p): [number, number] => [p.lat, p.lon])}
+              className={routeStale ? 'map-route map-route-gray' : 'map-route'}
+              pathOptions={routeStale ? { color: COLORS.muted, weight: 4, opacity: 0.5 } : { color: COLORS.route, weight: 4, opacity: 0.95 }}
             >
-              <Tooltip sticky>{label}</Tooltip>
-            </Circle>,
-            <Circle
-              key={`margin-${z.index}`}
-              center={[z.lat, z.lon]}
-              radius={(z.radiusNm + SAFETY_MARGIN_NM) * NM_TO_M}
+              <Tooltip sticky>{`Bacak ${i + 1} · ${formatNm(leg.lengthNm)}`}</Tooltip>
+            </Polyline>
+          ))}
+
+          {/* Ayrı katman: rota sonradan gelse de planlanan çizgi üstte kalır */}
+          <Pane name="planned" style={{ zIndex: 450 }}>
+            <Polyline
+              positions={placedWaypoints.map((w): [number, number] => [w.lat, w.lon])}
               interactive={false}
-              pathOptions={{ color: '#ff3b30', weight: 1, dashArray: '6 6', fill: false }}
-            />,
-          ]
-        })}
-
-        {route.map((leg, i) => (
-          <Polyline
-            key={`leg-${i}-${routeStale}`}
-            positions={leg.path.map((p): [number, number] => [p.lat, p.lon])}
-            className={routeStale ? 'map-route map-route-gray' : 'map-route'}
-            pathOptions={routeStale ? { color: '#9ca3af', weight: 4, opacity: 0.5 } : { color: '#39ff14', weight: 4, opacity: 0.95 }}
-          >
-            <Tooltip sticky>{`Bacak ${i + 1} · ${formatNm(leg.lengthNm)}`}</Tooltip>
-          </Polyline>
-        ))}
-
-        {/* Ayrı katman: rota sonradan gelse de planlanan çizgi üstte kalır */}
-        <Pane name="planned" style={{ zIndex: 450 }}>
-          <Polyline
-            positions={placedWaypoints.map((w): [number, number] => [w.lat, w.lon])}
-            interactive={false}
-            pathOptions={{ color: '#ffffff', weight: 1.2, dashArray: '7 7', opacity: 0.8 }}
-          />
-        </Pane>
-
-        {bases.map((base) => (
-          <Marker
-            key={base.icaoCode}
-            position={[base.latitude, base.longitude]}
-            icon={divIcon(
-              `<div class="base-marker" data-testid="map-base-${escapeHtml(base.icaoCode)}"><span>${escapeHtml(base.icaoCode)}</span></div>`,
-              10,
-            )}
-            title={base.name}
-            keyboard={false}
-            eventHandlers={editing?.mode === 'waypoint' ? { click: () => editing.onBaseClick(base) } : {}}
-          />
-        ))}
-
-        {placedZones.map((z) => (
-          <Marker
-            key={`zone-marker-${z.index}`}
-            position={[z.lat, z.lon]}
-            icon={divIcon(`<div class="map-marker zone-center" data-testid="map-zone-${z.index + 1}">${z.index + 1}</div>`, 26)}
-            zIndexOffset={500}
-            draggable={editing != null}
-            eventHandlers={markerHandlers(
-              editing && ((lat, lon) => editing.onMoveZone(z.index, lat, lon)),
-              editing && (() => editing.onDeleteZone(z.index)),
-            )}
-          >
-            <Tooltip>{z.radiusNm == null ? 'Tip seçilmedi' : `${z.name} · ${formatNm(z.radiusNm)}`}</Tooltip>
-          </Marker>
-        ))}
-
-        {placedWaypoints.map((w) => {
-          // Üssün üstündeki nokta üs işaretçisini örter; tıklama üsse iletilir (dönüş noktası eklenebilsin)
-          const base = bases.find((b) => b.latitude === w.lat && b.longitude === w.lon)
-          // Aynı koordinattaki sonraki noktalar (ör. dönüş üssü) yana kaydırılır: tüm sıra numaraları görünür
-          const overlap = placedWaypoints.filter((o) => o.index < w.index && o.lat === w.lat && o.lon === w.lon).length
-          return (
-            <Marker
-              key={`wp-${w.index}`}
-              position={[w.lat, w.lon]}
-              icon={divIcon(
-                `<div class="map-marker ${WAYPOINT_CLASS[w.type]}" data-testid="map-waypoint-${w.index + 1}">${w.index + 1}</div>`,
-                26,
-                overlap * 22,
-              )}
-              zIndexOffset={1000}
-              draggable={editing != null}
-              eventHandlers={{
-                ...markerHandlers(
-                  editing && ((lat, lon) => editing.onMoveWaypoint(w.index, lat, lon)),
-                  editing && (() => editing.onDeleteWaypoint(w.index)),
-                ),
-                ...(editing?.mode === 'waypoint' && base ? { click: () => editing.onBaseClick(base) } : {}),
-              }}
+              pathOptions={{ color: '#ffffff', weight: 1.2, dashArray: '7 7', opacity: 0.8 }}
             />
-          )
-        })}
-      </MapContainer>
+          </Pane>
 
-      <button
-        type="button"
-        data-testid="map-fit"
-        onClick={() => map && fit(map)}
-        className={`${btnSecondary} absolute right-2 top-2 z-[1000] bg-panel`}
-      >
-        Sığdır
-      </button>
-      <div className="pointer-events-none absolute left-14 right-24 top-2 z-[1000] flex flex-col items-start gap-1 text-xs">
-        {routeStale && route.length > 0 && (
-          <span data-testid="map-route-stale" className="border border-warn bg-panel px-2 py-1 text-warn">
-            Rota değişti, yeniden hesaplayın
-          </span>
-        )}
-        {routeError && (
-          <span data-testid="map-route-error" className="border border-danger bg-panel px-2 py-1 text-danger">
-            {routeError}
-          </span>
-        )}
+          {bases.map((base) => (
+            <Marker
+              key={base.icaoCode}
+              position={[base.latitude, base.longitude]}
+              icon={divIcon(
+                `<div class="base-marker" data-testid="map-base-${escapeHtml(base.icaoCode)}"><span>${escapeHtml(base.icaoCode)}</span></div>`,
+                10,
+              )}
+              title={base.name}
+              keyboard={false}
+              eventHandlers={editing?.mode === 'waypoint' ? { click: () => editing.onBaseClick(base) } : {}}
+            />
+          ))}
+
+          {placedZones.map((z) => (
+            <Marker
+              key={`zone-marker-${z.index}`}
+              position={[z.lat, z.lon]}
+              icon={divIcon(`<div class="map-marker zone-center" data-testid="map-zone-${z.index + 1}">${z.index + 1}</div>`, 26)}
+              zIndexOffset={500}
+              draggable={editing != null}
+              eventHandlers={markerHandlers(
+                editing && ((lat, lon) => editing.onMoveZone(z.index, lat, lon)),
+                editing && (() => editing.onDeleteZone(z.index)),
+              )}
+            >
+              <Tooltip>{z.radiusNm == null ? 'Tip seçilmedi' : `${z.name} · ${formatNm(z.radiusNm)}`}</Tooltip>
+            </Marker>
+          ))}
+
+          {placedWaypoints.map((w) => {
+            // Üssün üstündeki nokta üs işaretçisini örter; tıklama üsse iletilir (dönüş noktası eklenebilsin)
+            const base = bases.find((b) => b.latitude === w.lat && b.longitude === w.lon)
+            // Aynı koordinattaki sonraki noktalar (ör. dönüş üssü) yana kaydırılır: tüm sıra numaraları görünür
+            const overlap = placedWaypoints.filter((o) => o.index < w.index && o.lat === w.lat && o.lon === w.lon).length
+            return (
+              <Marker
+                key={`wp-${w.index}`}
+                position={[w.lat, w.lon]}
+                icon={divIcon(
+                  `<div class="map-marker ${WAYPOINT_CLASS[w.type]}" data-testid="map-waypoint-${w.index + 1}">${w.index + 1}</div>`,
+                  26,
+                  overlap * 22,
+                )}
+                zIndexOffset={1000}
+                draggable={editing != null}
+                eventHandlers={{
+                  ...markerHandlers(
+                    editing && ((lat, lon) => editing.onMoveWaypoint(w.index, lat, lon)),
+                    editing && (() => editing.onDeleteWaypoint(w.index)),
+                  ),
+                  ...(editing?.mode === 'waypoint' && base ? { click: () => editing.onBaseClick(base) } : {}),
+                }}
+              />
+            )
+          })}
+        </MapContainer>
+
+        <Button
+          icon={Maximize}
+          data-testid="map-fit"
+          onClick={() => map && fit(map)}
+          className="absolute top-2 right-2 z-[1000] bg-panel"
+        >
+          Sığdır
+        </Button>
+        <div className="pointer-events-none absolute top-2 right-32 left-14 z-[1000] flex flex-col items-start gap-1">
+          {routeStale && route.length > 0 && (
+            <span data-testid="map-route-stale" className="rounded-panel border border-warn bg-panel px-2.5 py-1 font-medium text-warn">
+              Rota değişti, yeniden hesaplayın
+            </span>
+          )}
+          {routeError && (
+            <span data-testid="map-route-error" className="rounded-panel border border-danger bg-panel px-2.5 py-1 font-medium text-danger">
+              {routeError}
+            </span>
+          )}
+        </div>
+        {showCursor && map && <CursorCoords map={map} />}
       </div>
-      {showCursor && map && <CursorCoords map={map} />}
+      <Legend />
     </div>
+  )
+}
+
+/** Çizgi ve alanların anlamı. */
+function Legend() {
+  const items = [
+    { label: 'Hesaplanan rota', swatch: 'border-t-4 border-route' },
+    { label: 'Planlanan rota', swatch: 'border-t-2 border-dashed border-white' },
+    { label: 'Kısıtlı bölge', swatch: 'h-3 border border-danger bg-danger/25' },
+    { label: `Güvenlik payı (+${SAFETY_MARGIN_NM} NM)`, swatch: 'border-t-2 border-dashed border-warn' },
+  ]
+  return (
+    <ul className="flex flex-wrap gap-x-5 gap-y-1 border-t border-line px-3 py-1.5 text-small text-muted">
+      {items.map((item) => (
+        <li key={item.label} className="flex items-center gap-2">
+          <span aria-hidden className={`inline-block w-6 ${item.swatch}`} />
+          {item.label}
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -270,7 +295,7 @@ function CursorCoords({ map }: { map: L.Map }) {
   return (
     <div
       data-testid="map-cursor-coords"
-      className="pointer-events-none absolute bottom-2 left-2 z-[1000] border border-line bg-panel px-2 py-1 font-mono text-xs text-fg"
+      className="pointer-events-none num absolute bottom-2 left-2 z-[1000] rounded-panel border border-line bg-panel px-2 py-1 text-small text-fg"
     >
       {text}
     </div>

@@ -5,20 +5,20 @@ import type { Review } from '../../types/mission'
 import { formatDateTime } from '../../utils/format'
 
 const COLUMNS: Column<Review>[] = [
-  { header: 'Tarih', render: (r) => formatDateTime(r.createdAt), className: 'font-mono whitespace-nowrap' },
+  { header: 'Tarih', render: (r) => formatDateTime(r.createdAt), className: 'num whitespace-nowrap' },
   { header: 'Pilot', render: (r) => `${r.pilotRank} ${r.pilotName}` },
   {
     header: 'Karar',
     render: (r) => (
-      <span className={r.decision === 'APPROVE' ? 'text-accent' : 'text-warn'}>{REVIEW_DECISION_LABELS[r.decision]}</span>
+      <span className={`font-medium ${r.decision === 'APPROVE' ? 'text-ok' : 'text-warn'}`}>{REVIEW_DECISION_LABELS[r.decision]}</span>
     ),
   },
-  { header: 'Not', render: (r) => r.note ?? '—' },
+  { header: 'Not', render: (r) => r.note ?? '—', className: 'break-words' },
 ]
 
-/** İnceleme geçmişi (yeniden eskiye). Tablo: review-table, satır: review-row-{id}. */
+/** İnceleme geçmişi (yeniden eskiye), panel içinde. Tablo: review-table, satır: review-row-{id}. */
 export default function ReviewHistory({ reviews, loading = false }: { reviews: Review[] | null; loading?: boolean }) {
   return (
-    <DataTable resource="review" columns={COLUMNS} rows={reviews} loading={loading} emptyMessage="Henüz inceleme yok" />
+    <DataTable resource="review" columns={COLUMNS} rows={reviews} loading={loading} emptyMessage="Henüz inceleme yok" framed={false} />
   )
 }

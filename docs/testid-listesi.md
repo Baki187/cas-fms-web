@@ -18,6 +18,7 @@ Selenium testlerinde kullanılacak seçiciler. Tümü `[data-testid="..."]` ile 
 | Tablo satırı | `{kaynak}-row-{id}` | `munition-row-12` |
 | Satır eylemi | `{kaynak}-{eylem}-{id}` | `munition-edit-12`, `munition-delete-12` |
 | Tablo boş / yükleniyor | `{kaynak}-empty`, `{kaynak}-loading` | `munition-empty` |
+| Boş tablodaki ekleme butonu | `{kaynak}-empty-action` | `munition-empty-action` |
 | Genel hata | `error-banner` (kapat: `error-banner-close`) | |
 | Başarı bildirimi | `toast` (3 sn sonra kaybolur) | |
 | Onay penceresi | `confirm-dialog`, `confirm-message`, `confirm-yes`, `confirm-no` | |
@@ -55,7 +56,7 @@ Aktif menü öğesinde `aria-current="page"` bulunur (react-router `NavLink`).
 | `notification-bell` | Zil butonu (tıklayınca liste açılır/kapanır) |
 | `notification-count` | Okunmamış sayısı (0 da gösterilir) |
 | `notification-list` | Açılır liste (en yeni 20 bildirim) |
-| `notification-item-{id}` | Bildirim (`data-read`: true / false); tıklayınca okundu olur |
+| `notification-item-{id}` | Bildirim (`data-read`: true / false); tıklayınca okundu olur ve ilgili görev açılır (planlamacıda `/planner/missions/{id}`, pilotta `/pilot/missions/{id}`; görevi yoksa sayfada kalır) |
 | `notification-read-all` | Tümünü okundu yap |
 | `notification-see-all` | Tümünü gör → Bildirimler sayfası |
 | `notification-empty`, `notification-error` | Boş liste / hata |
@@ -67,7 +68,7 @@ Zildeki öğelerle karışmasın diye önek çoğuldur: `notifications-`.
 | testid | Öğe |
 |---|---|
 | `notifications-page-list` | Liste (sayfa başına 20) |
-| `notifications-item-{id}` | Bildirim (`data-read`: true / false); tıklayınca okundu olur |
+| `notifications-item-{id}` | Bildirim (`data-read`: true / false); tıklama zildekiyle aynı: okundu olur ve ilgili görev açılır |
 | `notifications-filter` | Açılır liste; değerler `all` (Tümü), `unread` (Okunmamış), `read` (Okunmuş) |
 | `notifications-prev`, `notifications-next` | Önceki / sonraki sayfa (ilk / son sayfada pasif) |
 | `notifications-page-info` | "1 / 2" |
@@ -81,7 +82,7 @@ Zildeki öğelerle karışmasın diye önek çoğuldur: `notifications-`.
 |---|---|
 | `profile-service-number`, `profile-full-name`, `profile-rank`, `profile-role` | Salt-okunur bilgiler |
 | `profile-current-password`, `profile-new-password`, `profile-new-password-confirm` | Parola alanları (+ `-error`) |
-| `profile-password-submit` | Parolayı Değiştir; başarıda `toast` "Parola değiştirildi" ve alanlar boşalır |
+| `profile-password-submit` | Parolayı değiştir; başarıda `toast` "Parola değiştirildi" ve alanlar boşalır |
 
 ## Panolar
 
@@ -107,7 +108,7 @@ Kart: `dash-card-{ad}` (tıklayınca ilgili sayfa açılır), karttaki değer: `
 
 | testid | Öğe |
 |---|---|
-| `dash-audit-log-table`, `dash-audit-log-row-{id}`, `dash-audit-log-change-{id}`, `dash-audit-log-empty` | Son 10 denetim kaydı; satır Denetim Kayıtları'nı açar |
+| `dash-audit-log-table`, `dash-audit-log-row-{id}`, `dash-audit-log-change-{id}`, `dash-audit-log-empty` | Son 10 denetim kaydı; satır Denetim kayıtları'nı açar |
 | `dash-audit-log-all` | Tümünü gör |
 
 /planner/dashboard:
@@ -132,24 +133,24 @@ Kart: `dash-card-{ad}` (tıklayınca ilgili sayfa açılır), karttaki değer: `
 |---|---|
 | `user-table`, `user-row-{id}` | Tablo |
 | `user-role-{id}` | Satırdaki rol metni (Türkçe) |
-| `user-status-{id}` | Durum rozeti: Aktif / Askıda (`data-tone`: ok / danger) |
+| `user-status-{id}` | Durum rozeti: Aktif / Askıda (`data-tone`: ok / warn) |
 | `user-role-select-{id}`, `user-role-save-{id}` | Rol değiştir: açılır liste + kaydet (rol değişmediyse pasif) |
 | `user-suspend-{id}` | Askıya al (giriş yapan admin'in kendi satırında pasif) |
 | `user-activate-{id}` | Etkinleştir (askıdaki kullanıcıda) |
-| `user-add-button` | Kullanıcı Ekle |
+| `user-add-button` | Kullanıcı ekle |
 | `user-form-service-number`, `user-form-full-name`, `user-form-rank`, `user-form-role`, `user-form-password` | Form alanları (+ `-error`) |
 | `user-save-button`, `user-cancel-button` | Form butonları |
 
 ADMIN girişinde ADMIN ve SUPER_ADMIN satırlarının tüm eylemleri pasiftir (`disabled`); rol listelerinde yalnızca Planlama Subayı ve Pilot vardır.
 
-## /admin/audit-logs — Denetim Kayıtları (kaynak: `audit-log`)
+## /admin/audit-logs — Denetim kayıtları (kaynak: `audit-log`)
 
 | testid | Öğe |
 |---|---|
 | `audit-log-table`, `audit-log-row-{id}` | Tablo (en yeni üstte) |
 | `audit-log-change-{id}` | "Eski → Yeni" hücresi |
 
-## /super-admin/admins — Yönetici Hesapları (kaynak: `admin`)
+## /super-admin/admins — Yönetici hesapları (kaynak: `admin`)
 
 Kullanıcılar ekranıyla aynı bileşendir; `user` yerine `admin` öneki kullanılır.
 
@@ -158,11 +159,11 @@ Kullanıcılar ekranıyla aynı bileşendir; `user` yerine `admin` öneki kullan
 | `admin-table`, `admin-row-{id}`, `admin-role-{id}`, `admin-status-{id}` | Tablo, rol metni, durum rozeti |
 | `admin-role-select-{id}`, `admin-role-save-{id}` | Rol değiştir (Yönetici / Süper Yönetici) |
 | `admin-suspend-{id}`, `admin-activate-{id}` | Askıya al (kendi satırında pasif) / etkinleştir → `confirm-dialog` |
-| `admin-add-button` | Yönetici Ekle |
+| `admin-add-button` | Yönetici ekle |
 | `admin-form-service-number`, `admin-form-full-name`, `admin-form-rank`, `admin-form-role`, `admin-form-password` | Form alanları (+ `-error`) |
 | `admin-save-button`, `admin-cancel-button` | Form butonları |
 
-## /super-admin/settings — Sistem Ayarları (kaynak: `setting`)
+## /super-admin/settings — Sistem ayarları (kaynak: `setting`)
 
 | testid | Öğe |
 |---|---|
@@ -172,7 +173,7 @@ Kullanıcılar ekranıyla aynı bileşendir; `user` yerine `admin` öneki kullan
 | `setting-announcement-active` | Duyuru aktif anahtarı (`aria-checked`: true / false) |
 | `setting-maintenance-mode` | Bakım modu anahtarı (`aria-checked`). Açarken `confirm-dialog`, kapatırken onaysız |
 
-## /admin/munitions — Harici Yükler (kaynak: `munition`)
+## /admin/munitions — Harici yükler (kaynak: `munition`)
 
 | testid | Öğe |
 |---|---|
@@ -180,7 +181,7 @@ Kullanıcılar ekranıyla aynı bileşendir; `user` yerine `admin` öneki kullan
 | `munition-add-button`, `munition-save-button`, `munition-cancel-button` | Butonlar |
 | `munition-form-name`, `munition-form-category`, `munition-form-weight-lb`, `munition-form-drag-index`, `munition-form-model-file` | Form alanları (+ `-error`) |
 
-## /admin/aircraft-types — Uçak Tipleri
+## /admin/aircraft-types — Uçak tipleri
 
 Tip (kaynak: `aircraft-type`):
 
@@ -210,7 +211,7 @@ Uyumluluk (kaynak: `compatibility`):
 | `compatibility-munition-{munitionId}` | Harici yük onay kutusu |
 | `compatibility-save-button`, `compatibility-cancel-button` | Butonlar |
 
-## /admin/fleet — Üs / Filo / Uçak
+## /admin/fleet — Üs / filo / uçak
 
 | testid | Öğe |
 |---|---|
@@ -228,7 +229,7 @@ Uçak (kaynak: `aircraft`): `aircraft-table`, `aircraft-row-{id}`, `aircraft-edi
 `aircraft-add-button`, `aircraft-save-button`, `aircraft-cancel-button`, alanlar `aircraft-form-tail-number`,
 `aircraft-form-aircraft-type-id`, `aircraft-form-squadron-id` (açılır listeler).
 
-## /admin/zone-types — Kısıtlı Bölge Tipleri (kaynak: `zone-type`, backend: threat-types)
+## /admin/zone-types — Kısıtlı bölge tipleri (kaynak: `zone-type`, backend: threat-types)
 
 `zone-type-table`, `zone-type-row-{id}`, `zone-type-edit-{id}`, `zone-type-delete-{id}`, `zone-type-add-button`,
 `zone-type-save-button`, `zone-type-cancel-button`, alanlar `zone-type-form-name`, `zone-type-form-engagement-radius-nm`.
@@ -241,7 +242,7 @@ Uçak (kaynak: `aircraft`): `aircraft-table`, `aircraft-row-{id}`, `aircraft-edi
 | `mission-status-{id}` | Durum rozeti (Taslak / İncelemede / Onaylandı / Revizyon İstendi) |
 | `mission-last-calc-{id}` | Son hesap: UYGUN / UYGUN DEĞİL / — |
 | `mission-delete-{id}` | Sil (yalnızca Taslak / Revizyon İstendi) → ConfirmDialog |
-| `mission-add-button` | Yeni Görev |
+| `mission-add-button`, `mission-empty-action` | Yeni görev (ikincisi yalnızca liste boşken) |
 | `mission-form`, `mission-form-name`, `mission-form-loiter-minutes`, `mission-save-button`, `mission-cancel-button` | Yeni görev formu (+ `-error`); oluşturunca çalışma alanına gider |
 
 ## /planner/missions/{id} — Görev çalışma alanı
@@ -263,6 +264,7 @@ Genel sekmesi:
 | testid | Öğe |
 |---|---|
 | `mission-form-name`, `mission-form-aircraft-id`, `mission-form-pilot-id`, `mission-form-loiter-minutes` | Alanlar (+ `-error`) |
+| `mission-summary` | Görev özeti (salt-okunur) |
 | `mission-general-save-button` | Kaydet (değişiklik yoksa pasif). Uçak TİPİ değişiyorsa önce `confirm-dialog` |
 
 Yükleme sekmesi:
@@ -293,7 +295,7 @@ Yükleme sekmesi:
 | `hangar-error` | 3D görünüm açılamadı (WebGL yok veya dosya indirilemedi) |
 | `hangar-no-model` | Uçak tipinin 3D modeli tanımlı değil |
 
-Rota ve Kısıtlı Bölgeler sekmesi (`{sıra}` 1'den başlar):
+Rota ve kısıtlı bölgeler sekmesi (`{sıra}` 1'den başlar):
 
 | testid | Öğe |
 |---|---|
@@ -302,7 +304,7 @@ Rota ve Kısıtlı Bölgeler sekmesi (`{sıra}` 1'den başlar):
 | `waypoint-up-{sıra}`, `waypoint-down-{sıra}`, `waypoint-delete-{sıra}` | Yukarı / aşağı taşı, sil |
 | `waypoint-add-button` | Boş nokta ekle (tip: Görev Noktası) |
 | `waypoint-add-base` | Açılır liste: seçilen üs koordinatlarıyla BASE satırı eklenir |
-| `waypoint-undo` | Geri Al (son 50 değişiklik; rota ve bölge değişiklikleri) |
+| `waypoint-undo` | Geri al (son 50 değişiklik; rota ve bölge değişiklikleri) |
 | `waypoint-clear` | Temizle → `confirm-dialog` (tüm rota noktaları) |
 | `zone-table`, `zone-row-{sıra}`, `zone-empty` | Kısıtlı bölgeler |
 | `zone-type-{sıra}`, `zone-lat-{sıra}`, `zone-lon-{sıra}`, `zone-delete-{sıra}` | Tip (yarıçapıyla), merkez enlem/boylam, sil |
@@ -315,10 +317,10 @@ Harita (Rota sekmesinde ve pilot ekranında aynı bileşen):
 | testid | Öğe |
 |---|---|
 | `mission-map` | Planlamacı haritası kapsayıcısı (`data-ready`: true / false) |
-| `map-mode-pan`, `map-mode-waypoint`, `map-mode-zone` | Gezin (varsayılan) / Nokta Ekle / Bölge Ekle (`aria-pressed`) |
-| `map-waypoint-type` | Eklenecek nokta tipi (yalnızca Nokta Ekle modunda) |
-| `map-zone-type` | Eklenecek bölge tipi (yalnızca Bölge Ekle modunda) |
-| `map-undo`, `map-clear` | Geri Al / Temizle (tablodakilerle aynı işlev) |
+| `map-mode-pan`, `map-mode-waypoint`, `map-mode-zone` | Gezin (varsayılan) / Nokta ekle / Bölge ekle (`aria-pressed`) |
+| `map-waypoint-type` | Eklenecek nokta tipi (yalnızca Nokta ekle modunda) |
+| `map-zone-type` | Eklenecek bölge tipi (yalnızca Bölge ekle modunda) |
+| `map-undo`, `map-clear` | Geri al / Temizle (tablodakilerle aynı işlev) |
 | `map-fit` | Sığdır |
 | `map-waypoint-{sıra}` | Rota noktası işaretçisi |
 | `map-zone-{sıra}` | Bölge merkezi işaretçisi |
@@ -336,8 +338,9 @@ Hesap sekmesi:
 |---|---|
 | `calc-run-button` | Hesapla (salt-okunur modda pasif) |
 | `calc-unsaved-warning` | Kaydedilmemiş değişiklik uyarısı |
+| `calc-stale-warning` | Görev son hesaptan sonra değişti; gösterilen sonuç eski |
 | `calc-empty` | Henüz hesap yok |
-| `calc-result` | UYGUN / UYGUN DEĞİL (`data-feasible`: true / false) |
+| `calc-result` | UYGUN / UYGUN DEĞİL (`data-feasible`: true / false; `data-stale`: sonuç eskiyse true) |
 | `calc-reasons` | Gerekçeler (rota hatası mesajı dahil) |
 | `calc-gross-weight`, `calc-drag-index`, `calc-fuel-flow`, `calc-ground-speed`, `calc-route-length`, `calc-trip-fuel`, `calc-reserve-fuel`, `calc-required-fuel`, `calc-bingo-fuel`, `calc-joker-fuel` | Değerler |
 | `calc-fuel-bar` | Gerekli yakıt / iç yakıt kapasitesi çubuğu (`data-level`) |
@@ -350,8 +353,9 @@ Gönder sekmesi:
 | testid | Öğe |
 |---|---|
 | `submit-check-1` … `submit-check-5` | Koşullar (`data-ok`: true / false), backend ile aynı sıra |
+| `submit-goto-{no}` | Sağlanmayan koşulun bağlantısı: ilgili sekmeyi açar |
 | `submit-unsaved-warning` | Kaydedilmemiş değişiklik uyarısı |
-| `submit-button` | Pilota Gönder (5 koşul da ✓ ise aktif) |
+| `submit-button` | Pilota gönder (5 koşul da ✓ ise aktif) |
 | `review-table`, `review-row-{id}`, `review-empty` | İnceleme geçmişi |
 
 ## /pilot/missions — Pilot görev listesi
@@ -360,6 +364,7 @@ Gönder sekmesi:
 |---|---|
 | `pilot-mission-card-{id}` | Görev kartı (tek tıkla detay) |
 | `mission-status-{id}` | Karttaki durum rozeti |
+| `pilot-mission-result-{id}`, `pilot-mission-bingo-{id}` | Karttaki son hesap kararı ve BINGO |
 | `pilot-mission-empty` | Atanmış görev yok |
 
 ## /pilot/missions/{id} — Pilot görev ekranı (tek ekran)
@@ -367,7 +372,9 @@ Gönder sekmesi:
 | testid | Öğe |
 |---|---|
 | `page-title`, `mission-status`, `pilot-aircraft`, `pilot-back` | Üst kısım |
+| `pilot-loiter` | Bekleme süresi |
 | `pilot-fuel` | Yakıt eşikleri bloğu |
+| `pilot-fuel-bar` | Yakıt şeridi (gerekli yakıt, BINGO, JOKER / iç yakıt kapasitesi) |
 | `pilot-bingo`, `pilot-joker`, `pilot-required-fuel`, `pilot-internal-fuel` | Yakıt değerleri |
 | `pilot-calc-result` | Son hesap kararı |
 | `pilot-route-table`, `pilot-route-row-{sıra}` | Rota |
@@ -375,12 +382,12 @@ Gönder sekmesi:
 | `pilot-zone-table`, `pilot-zone-row-{sıra}` | Kısıtlı bölgeler |
 | `pilot-weather`, `pilot-wind-speed`, `pilot-wind-direction`, `pilot-temperature`, `pilot-pressure`, `pilot-warnings` | Hava durumu |
 | `pilot-map` | Salt-okunur harita (`data-ready`); `map-fit`, `map-waypoint-{sıra}`, `map-zone-{sıra}` |
-| `pilot-hangar` | "Yükleme Görünümü" bölümü (3D, salt-okunur) |
+| `pilot-hangar` | "Yükleme görünümü (3D)" bölümü (3D, salt-okunur) |
 | `pilot-hangar-toggle` | Bölümü açar / kapatır (`aria-expanded`, varsayılan kapalı) |
 | `review-table`, `review-row-{id}` | İnceleme geçmişi |
 | `pilot-review-actions` | Karar bloğu (yalnızca İncelemede) |
-| `review-approve` | ONAYLA → `confirm-dialog` → `confirm-yes` |
-| `review-revision` | REVİZYON TALEP ET → not alanını açar |
+| `review-approve` | Onayla → `confirm-dialog` → `confirm-yes` |
+| `review-revision` | Revizyon talep et → not alanını açar |
 | `review-note`, `review-note-counter` | Gerekçe + sayaç ("x / en az 10"; boşluklar sayılmaz) |
 | `review-submit`, `review-cancel` | Gönder (10 karakterin altında pasif) / Vazgeç |
-| `kneeboard-download` | Uçuş Kartını İndir (yalnızca Onaylandı) |
+| `kneeboard-download` | Uçuş kartını indir (PDF) (yalnızca Onaylandı) |

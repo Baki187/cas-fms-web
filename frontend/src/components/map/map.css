@@ -4,7 +4,7 @@
 }
 .mission-map.leaflet-container {
   background: var(--color-bg);
-  font-family: var(--font-mono);
+  font-family: var(--font-display);
 }
 .mission-map.map-crosshair,
 .mission-map.map-crosshair .leaflet-interactive {
@@ -20,7 +20,7 @@
   color: var(--color-fg);
 }
 .mission-map .leaflet-bar a:hover {
-  color: var(--color-accent);
+  color: var(--color-action);
 }
 .mission-map .leaflet-control-attribution a {
   color: var(--color-fg);
@@ -29,7 +29,8 @@
   display: none;
 }
 
-/* DivIcon işaretçileri: dış kutu boş, şekil içteki öğede */
+/* DivIcon işaretçileri: dış kutu boş, şekil içteki öğede. Nokta tipini renk değil şekil anlatır:
+   kare = Üs, üçgen = Giriş Noktası, baklava = Görev Noktası */
 .map-icon {
   background: none;
   border: 0;
@@ -41,9 +42,9 @@
   height: 26px;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
-  font-weight: 700;
-  color: #0b0d0c;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-bg);
 }
 .map-marker::before {
   content: "";
@@ -54,10 +55,10 @@
 .wp-base::before {
   inset: 3px;
   background: #fff;
-  border: 2px solid #0b0d0c;
+  border: 2px solid var(--color-bg);
 }
 .wp-ip::before {
-  background: var(--color-warn);
+  background: #fff;
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 .wp-ip {
@@ -65,11 +66,11 @@
   height: 19px;
 }
 .wp-target::before {
-  background: var(--color-accent);
+  background: #fff;
   clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 }
 .zone-center {
-  color: #fff;
+  color: var(--color-bg);
 }
 .zone-center::before {
   inset: 3px;
@@ -82,14 +83,14 @@
   width: 10px;
   height: 10px;
   border: 1px solid #fff;
-  background: #6b7280;
+  background: var(--color-control);
 }
 .base-marker span {
   position: absolute;
   top: 10px;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 10px;
+  font-size: 13px;
   color: var(--color-fg);
   text-shadow: 0 0 3px #000, 0 0 3px #000;
   white-space: nowrap;

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useApiData } from '../../hooks/useApiData'
 import Page from '../Page'
+import Loading from '../ui/Loading'
 
 interface DashboardPageProps<T> {
   /** Bileşen dışında sabit bir işlev olmalıdır (bkz. useApiData). */
@@ -13,7 +14,7 @@ export default function DashboardPage<T>({ loader, children }: DashboardPageProp
   const { data, loading, error } = useApiData(loader)
   return (
     <Page title="Pano" error={error}>
-      {loading && !data && <p className="font-mono text-xs tracking-wider text-muted">YÜKLENİYOR…</p>}
+      {loading && !data && <Loading rows={4} />}
       {data && children(data)}
     </Page>
   )

@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { notificationsApi, onNotificationsChanged } from '../api/notifications'
 import NotificationRow from '../components/NotificationRow'
-import Page from '../components/Page'
-import { btnSecondary, inputBase } from '../components/ui'
+import Page, { PageActions } from '../components/Page'
+import Button from '../components/ui/Button'
+import EmptyState from '../components/ui/EmptyState'
+import { selectClass } from '../components/ui/styles'
 import { useToast } from '../context/ToastContext'
 import { useApiData } from '../hooks/useApiData'
 import { useFormErrors } from '../hooks/useFormErrors'
-import type { Notification } from '../types/notification'
+import { useOpenNotification } from '../hooks/useOpenNotification'
 
 type Filter = 'all' | 'unread' | 'read'
 
@@ -19,6 +21,7 @@ export default function NotificationsPage() {
   const actionErrors = useFormErrors()
   const [filter, setFilter] = useState<Filter>('all')
   const [page, setPage] = useState(0)
+  const openNotification = useOpenNotification(actionErrors.setFromError)
   const loader = useCallback(() => notificationsApi.list(page, READ_PARAM[filter]), [page, filter])
   const { data, loading, error, reload } = useApiData(loader)
 
@@ -31,16 +34,6 @@ export default function NotificationsPage() {
       setPage(Math.max(0, data.totalPages - 1))
     }
   }, [data, page])
-
-  async function markRead(item: Notification) {
-    if (item.read) return
-    try {
-      await notificationsApi.markRead(item.id)
-      actionErrors.clear()
-    } catch (e) {
-      actionErrors.setFromError(e)
-    }
-  }
 
   async function markAllRead() {
     try {
@@ -58,77 +51,66 @@ export default function NotificationsPage() {
       error={actionErrors.message ?? error}
       onDismissError={actionErrors.message ? actionErrors.clear : undefined}
     >
-      <div className="max-w-3xl">
-        <div className="mb-3 flex items-center justify-between gap-4">
-          <label className="flex items-center gap-3 text-xs uppercase tracking-wider text-muted">
-            Göster
-            <select
-              data-testid="notifications-filter"
-              value={filter}
-              onChange={(e) => {
-                setFilter(e.target.value as Filter)
-                setPage(0)
-              }}
-              className={`${inputBase} border-line normal-case`}
-            >
-              <option value="all">Tümü</option>
-              <option value="unread">Okunmamış</option>
-              <option value="read">Okunmuş</option>
-            </select>
-          </label>
-          <button type="button" data-testid="notifications-read-all" onClick={markAllRead} className={btnSecondary}>
-            Tümünü okundu yap
-          </button>
-        </div>
+      <PageActions>
+        <Button size="lg" data-testid="notifications-read-all" onClick={markAllRead}>
+          Tümünü okundu yap
+        </Button>
+      </PageActions>
 
-        <ul data-testid="notifications-page-list" className="border border-line bg-panel">
-          {loading && !data && <li className="px-4 py-6 font-mono text-xs text-muted">YÜKLENİYOR…</li>}
-          {data?.items.length === 0 && (
-            <li data-testid="notifications-empty" className="px-4 py-8 text-center text-sm text-muted">
-              Bildirim yok
-            </li>
-          )}
-          {data?.items.map((item) => (
-            <NotificationRow
-              key={item.id}
-              item={item}
-              testId={`notifications-item-${item.id}`}
-              onClick={() => markRead(item)}
-            />
-          ))}
-        </ul>
-
+      <div className="mb-3 flex items-center justify-between gap-4">
+        <label className="flex items-center gap-3 text-muted">
+          Göster
+          <select
+            data-testid="notifications-filter"
+            value={filter}
+            onChange={(e) => {
+              setFilter(e.target.value as Filter)
+              setPage(0)
+            }}
+            className={`${selectClass} w-40`}
+          >
+            <option value="all">Tümü</option>
+            <option value="unread">Okunmamış</option>
+            <option value="read">Okunmuş</option>
+          </select>
+        </label>
         {data && (
-          <div className="mt-3 flex items-center justify-between gap-4">
-            <span data-testid="notifications-total" className="font-mono text-xs text-muted">
-              Toplam {data.totalElements}
-            </span>
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                data-testid="notifications-prev"
-                disabled={loading || page === 0}
-                onClick={() => setPage(page - 1)}
-                className={btnSecondary}
-              >
-                Önceki
-              </button>
-              <span data-testid="notifications-page-info" className="font-mono text-xs text-muted">
-                {data.page + 1} / {Math.max(1, data.totalPages)}
-              </span>
-              <button
-                type="button"
-                data-testid="notifications-next"
-                disabled={loading || page + 1 >= data.totalPages}
-                onClick={() => setPage(page + 1)}
-                className={btnSecondary}
-              >
-                Sonraki
-              </button>
-            </div>
-          </div>
+          <span data-testid="notifications-total" className="num text-muted">
+            Toplam {data.totalElements}
+          </span>
         )}
       </div>
+
+      <ul data-testid="notifications-page-list" className="rounded-panel border border-line bg-panel">
+        {loading && !data && <li className="px-4 py-6 text-muted">Yükleniyor…</li>}
+        {data?.items.length === 0 && (
+          <li>
+            <EmptyState testId="notifications-empty">Bildirim yok</EmptyState>
+          </li>
+        )}
+        {data?.items.map((item) => (
+          <NotificationRow
+            key={item.id}
+            item={item}
+            testId={`notifications-item-${item.id}`}
+            onClick={() => void openNotification(item)}
+          />
+        ))}
+      </ul>
+
+      {data && (
+        <div className="mt-3 flex items-center justify-end gap-3">
+          <Button data-testid="notifications-prev" disabled={loading || page === 0} onClick={() => setPage(page - 1)}>
+            Önceki
+          </Button>
+          <span data-testid="notifications-page-info" className="num text-muted">
+            {data.page + 1} / {Math.max(1, data.totalPages)}
+          </span>
+          <Button data-testid="notifications-next" disabled={loading || page + 1 >= data.totalPages} onClick={() => setPage(page + 1)}>
+            Sonraki
+          </Button>
+        </div>
+      )}
     </Page>
   )
 }

@@ -1,7 +1,7 @@
 import type { FormEvent, ReactNode } from 'react'
 import ErrorBanner from './ErrorBanner'
 import Modal from './Modal'
-import { btnPrimary, btnSecondary } from './ui'
+import Button from './ui/Button'
 
 interface FormModalProps {
   title: string
@@ -40,12 +40,12 @@ export default function FormModal({
           {children}
         </div>
         <footer className="flex justify-end gap-2 border-t border-line px-5 py-3">
-          <button type="button" data-testid={`${resource}-cancel-button`} onClick={onClose} className={btnSecondary}>
+          <Button data-testid={`${resource}-cancel-button`} onClick={onClose}>
             İptal
-          </button>
-          <button type="submit" data-testid={`${resource}-save-button`} disabled={submitting} className={btnPrimary}>
+          </Button>
+          <Button type="submit" variant="primary" data-testid={`${resource}-save-button`} disabled={submitting}>
             {submitting ? 'Kaydediliyor…' : submitLabel}
-          </button>
+          </Button>
         </footer>
       </form>
     </Modal>

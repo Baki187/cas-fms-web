@@ -4,10 +4,12 @@ import CrudSection from '../../components/CrudSection'
 import type { Column } from '../../components/DataTable'
 import type { FieldDef } from '../../components/FormFields'
 import Page from '../../components/Page'
+import Tabs from '../../components/ui/Tabs'
 import { useApiData } from '../../hooks/useApiData'
 import { useFormErrors } from '../../hooks/useFormErrors'
 import type { FormErrors } from '../../hooks/useFormErrors'
 import type { AirBase, Aircraft, Squadron } from '../../types/admin'
+import { formatCoord } from '../../utils/format'
 
 type Tab = 'bases' | 'squadrons' | 'aircraft'
 
@@ -28,24 +30,8 @@ export default function FleetPage() {
   }
 
   return (
-    <Page title="Üs / Filo / Uçak" error={pageErrors.message} onDismissError={pageErrors.clear}>
-      <div role="tablist" className="mb-5 flex border-b border-line">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.key}
-            data-testid={`fleet-tab-${t.key}`}
-            onClick={() => selectTab(t.key)}
-            className={`-mb-px border-b-2 px-5 py-2 font-mono text-xs font-bold uppercase tracking-widest ${
-              tab === t.key ? 'border-accent text-accent' : 'border-transparent text-muted hover:text-fg'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+    <Page title="Üs / filo / uçak" section="Envanter" error={pageErrors.message} onDismissError={pageErrors.clear}>
+      <Tabs prefix="fleet-tab" label="Envanter türü" tabs={TABS} selected={tab} onSelect={selectTab} />
 
       {tab === 'bases' && <BasesTab pageErrors={pageErrors} />}
       {tab === 'squadrons' && <SquadronsTab pageErrors={pageErrors} />}
@@ -57,16 +43,16 @@ export default function FleetPage() {
 // --- Üsler ---
 const BASE_FIELDS: FieldDef[] = [
   { name: 'name', label: 'Ad', type: 'text' },
-  { name: 'icaoCode', label: 'ICAO kodu', type: 'text', placeholder: '4 büyük harf, ör. LTAG' },
-  { name: 'latitude', label: 'Enlem (°)', type: 'number' },
-  { name: 'longitude', label: 'Boylam (°)', type: 'number' },
+  { name: 'icaoCode', label: 'ICAO kodu', type: 'text', hint: '4 büyük harf', placeholder: 'LTAG' },
+  { name: 'latitude', label: 'Enlem', type: 'number', unit: '°', hint: '−90 ile 90 arası' },
+  { name: 'longitude', label: 'Boylam', type: 'number', unit: '°', hint: '−180 ile 180 arası' },
 ]
 
 const BASE_COLUMNS: Column<AirBase>[] = [
   { header: 'Ad', render: (b) => b.name },
-  { header: 'ICAO', render: (b) => b.icaoCode, className: 'font-mono' },
-  { header: 'Enlem (°)', render: (b) => b.latitude, numeric: true },
-  { header: 'Boylam (°)', render: (b) => b.longitude, numeric: true },
+  { header: 'ICAO', render: (b) => b.icaoCode, className: 'num font-semibold' },
+  { header: 'Enlem (°)', render: (b) => formatCoord(b.latitude), numeric: true },
+  { header: 'Boylam (°)', render: (b) => formatCoord(b.longitude), numeric: true },
 ]
 
 function BasesTab({ pageErrors }: { pageErrors: FormErrors }) {
@@ -118,7 +104,7 @@ function SquadronsTab({ pageErrors }: { pageErrors: FormErrors }) {
 
 // --- Uçaklar ---
 const AIRCRAFT_COLUMNS: Column<Aircraft>[] = [
-  { header: 'Kuyruk no', render: (a) => a.tailNumber, className: 'font-mono' },
+  { header: 'Kuyruk no', render: (a) => a.tailNumber, className: 'num font-semibold' },
   { header: 'Tip', render: (a) => a.aircraftTypeName },
   { header: 'Filo', render: (a) => a.squadronName },
   { header: 'Üs', render: (a) => a.airBaseName },
@@ -141,7 +127,7 @@ function AircraftTab({ pageErrors }: { pageErrors: FormErrors }) {
       label: 'Filo',
       type: 'select',
       numeric: true,
-      options: (squadrons ?? []).map((s) => ({ value: String(s.id), label: `${s.name} — ${s.airBaseName}` })),
+      options: (squadrons ?? []).map((s) => ({ value: String(s.id), label: `${s.name}, ${s.airBaseName}` })),
     },
   ]
   return (

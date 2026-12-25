@@ -1,85 +1,97 @@
+import type { ReactNode } from 'react'
 import type { Calculation } from '../../types/mission'
 import { formatDateTime, formatDrag, formatKt, formatLb, formatLbPerHr, formatNm } from '../../utils/format'
-import Panel from './Panel'
-import RatioBar from './RatioBar'
+import Notice from '../ui/Notice'
+import Panel from '../ui/Panel'
+import Readout from '../ui/Readout'
+import FuelStrip from './FuelStrip'
+import Verdict from './Verdict'
 import WeatherPanel from './WeatherPanel'
 
-/** Hesap sonucu paneli: karar rozeti, gerekçeler, değer ızgarası, yakıt çubuğu, hava durumu ve uyarılar. */
-export default function CalculationResult({ calc, internalFuelLb }: { calc: Calculation; internalFuelLb: number | null }) {
+interface CalculationResultProps {
+  calc: Calculation
+  internalFuelLb: number | null
+  /** Görev bu hesaptan sonra değişti mi? */
+  stale: boolean
+  /** Karar satırının sağındaki eylem (Hesapla). */
+  action: ReactNode
+  /** Hava durumunun yanındaki panel (hesap geçmişi). */
+  aside: ReactNode
+}
+
+/** Hesap sonucu: karar → uyarılar → yakıt şeridi → yakıt / uçak ve rota değerleri → hava durumu. */
+export default function CalculationResult({ calc, internalFuelLb, stale, action, aside }: CalculationResultProps) {
   const reasons = calc.reasons.map((r) => r.message)
   if (calc.routeFailure.code !== 'NONE' && !reasons.includes(calc.routeFailure.message)) {
     reasons.push(calc.routeFailure.message)
   }
 
-  const values: { testId: string; label: string; value: string }[] = [
-    { testId: 'calc-gross-weight', label: 'Brüt ağırlık', value: formatLb(calc.grossWeightLb) },
-    { testId: 'calc-drag-index', label: 'Drag index', value: formatDrag(calc.totalDragIndex) },
-    { testId: 'calc-fuel-flow', label: 'Yakıt akışı', value: formatLbPerHr(calc.fuelFlowLbPerHr) },
-    { testId: 'calc-ground-speed', label: 'Yer hızı', value: formatKt(calc.groundSpeedKt) },
-    { testId: 'calc-route-length', label: 'Rota uzunluğu', value: formatNm(calc.routeLengthNm) },
-    { testId: 'calc-trip-fuel', label: 'Sefer yakıtı', value: formatLb(calc.tripFuelLb) },
-    { testId: 'calc-reserve-fuel', label: 'Rezerv yakıt', value: formatLb(calc.reserveFuelLb) },
-    { testId: 'calc-required-fuel', label: 'Gerekli yakıt', value: formatLb(calc.requiredFuelLb) },
-    { testId: 'calc-bingo-fuel', label: 'Bingo', value: formatLb(calc.bingoFuelLb) },
-    { testId: 'calc-joker-fuel', label: 'Joker', value: formatLb(calc.jokerFuelLb) },
-  ]
-
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-6 border border-line bg-panel p-4">
-        <div
-          data-testid="calc-result"
-          data-feasible={calc.feasible ? 'true' : 'false'}
-          className={`border-2 px-6 py-3 font-mono text-2xl font-bold tracking-widest ${
-            calc.feasible ? 'border-accent bg-accent/10 text-accent' : 'border-danger bg-danger/10 text-danger'
-          }`}
-        >
-          {calc.feasible ? 'UYGUN' : 'UYGUN DEĞİL'}
-        </div>
+    <>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-panel border border-line bg-panel p-4">
+        <Verdict testId="calc-result" feasible={calc.feasible} stale={stale} />
         <div className="min-w-0 flex-1">
-          <ul data-testid="calc-reasons" className="space-y-1 text-sm">
-            {reasons.length === 0 && <li className="text-muted">Tüm kontroller geçti.</li>}
+          <ul data-testid="calc-reasons" className="space-y-1">
+            {reasons.length === 0 && <li>Tüm kontroller geçti.</li>}
             {reasons.map((reason) => (
-              <li key={reason} className="border-l-2 border-danger pl-2 text-danger">
+              <li key={reason} className={stale ? 'text-muted' : 'text-danger'}>
                 {reason}
               </li>
             ))}
           </ul>
-          <p className="mt-2 font-mono text-[11px] text-muted">Hesap zamanı: {formatDateTime(calc.calculatedAt)}</p>
+          <p className="num mt-1 text-small text-muted">Hesap zamanı: {formatDateTime(calc.calculatedAt)}</p>
         </div>
+        {action}
       </div>
 
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {values.map((v) => (
-          <div key={v.testId} className="border border-line bg-panel px-3 py-2">
-            <dt className="text-xs uppercase tracking-wider text-muted">{v.label}</dt>
-            <dd data-testid={v.testId} className="font-mono text-lg font-bold text-fg">
-              {v.value}
-            </dd>
-          </div>
+      {stale && (
+        <Notice tone="warn" testId="calc-stale-warning" role="status">
+          Görev bu hesaptan sonra değişti. Aşağıdaki sonuç eski; yeniden hesaplayın.
+        </Notice>
+      )}
+      <ul data-testid="calc-warnings" className="space-y-2 empty:hidden">
+        {calc.warnings.map((w) => (
+          <Notice key={w} tone="warn" as="li">
+            {w}
+          </Notice>
         ))}
-      </dl>
+      </ul>
 
-      <div className="border border-line bg-panel p-4">
-        <RatioBar
+      <div className="rounded-panel border border-line bg-panel px-4 pt-3 pb-4">
+        <FuelStrip
           testId="calc-fuel-bar"
-          label="Gerekli yakıt / iç yakıt kapasitesi"
-          value={calc.requiredFuelLb}
-          max={internalFuelLb}
-          caption={`${formatLb(calc.requiredFuelLb)} / ${formatLb(internalFuelLb)}`}
+          requiredLb={calc.requiredFuelLb}
+          bingoLb={calc.bingoFuelLb}
+          jokerLb={calc.jokerFuelLb}
+          capacityLb={internalFuelLb}
+          stale={stale}
         />
       </div>
 
-      <Panel title="Hava Durumu">
-        <WeatherPanel weather={calc.weather} prefix="calc" />
-        <ul data-testid="calc-warnings" className="mt-3 space-y-1 text-sm">
-          {calc.warnings.map((w) => (
-            <li key={w} className="border border-warn/60 bg-warn/10 px-3 py-2 text-warn">
-              {w}
-            </li>
-          ))}
-        </ul>
-      </Panel>
-    </div>
+      <div className="grid gap-4 xl:grid-cols-2">
+        <Panel title="Yakıt">
+          <dl className="grid grid-cols-6 gap-2">
+            <Readout className="col-span-3" size="lg" label="BINGO" testId="calc-bingo-fuel" value={formatLb(calc.bingoFuelLb)} />
+            <Readout className="col-span-3" size="lg" label="JOKER" testId="calc-joker-fuel" value={formatLb(calc.jokerFuelLb)} />
+            <Readout className="col-span-2" label="Sefer yakıtı" testId="calc-trip-fuel" value={formatLb(calc.tripFuelLb)} />
+            <Readout className="col-span-2" label="Rezerv yakıt" testId="calc-reserve-fuel" value={formatLb(calc.reserveFuelLb)} />
+            <Readout className="col-span-2" label="Gerekli yakıt" testId="calc-required-fuel" value={formatLb(calc.requiredFuelLb)} />
+          </dl>
+        </Panel>
+        <Panel title="Uçak ve rota">
+          <dl className="grid grid-cols-6 gap-2">
+            <Readout className="col-span-3" size="lg" label="Rota uzunluğu" testId="calc-route-length" value={formatNm(calc.routeLengthNm)} />
+            <Readout className="col-span-3" size="lg" label="Yer hızı" testId="calc-ground-speed" value={formatKt(calc.groundSpeedKt)} />
+            <Readout className="col-span-2" label="Brüt ağırlık" testId="calc-gross-weight" value={formatLb(calc.grossWeightLb)} />
+            <Readout className="col-span-2" label="Drag index" testId="calc-drag-index" value={formatDrag(calc.totalDragIndex)} />
+            <Readout className="col-span-2" label="Yakıt akışı" testId="calc-fuel-flow" value={formatLbPerHr(calc.fuelFlowLbPerHr)} />
+          </dl>
+        </Panel>
+        <Panel title="Hava durumu">
+          <WeatherPanel weather={calc.weather} prefix="calc" />
+        </Panel>
+        {aside}
+      </div>
+    </>
   )
 }

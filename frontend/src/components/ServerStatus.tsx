@@ -14,18 +14,18 @@ export default function ServerStatus() {
   }, [])
 
   const view = {
-    checking: { text: 'Sunucu: KONTROL EDİLİYOR', color: 'text-muted', dot: 'bg-muted' },
-    online: { text: 'Sunucu: ÇEVRİMİÇİ', color: 'text-accent', dot: 'bg-accent' },
-    offline: { text: 'Sunucu: ÇEVRİMDIŞI', color: 'text-danger', dot: 'bg-danger' },
+    checking: { text: 'Sunucu kontrol ediliyor', color: 'text-muted', dot: 'bg-muted' },
+    online: { text: 'Sunucu çevrimiçi', color: 'text-ok', dot: 'bg-ok' },
+    offline: { text: 'Sunucu çevrimdışı', color: 'text-danger', dot: 'bg-danger' },
   }[status]
 
   return (
     <div
       data-testid="server-status"
       data-status={status}
-      className={`flex items-center gap-2 font-mono text-xs tracking-wider ${view.color}`}
+      className={`flex items-center gap-2 text-small font-medium ${view.color}`}
     >
-      <span className={`inline-block h-2 w-2 ${view.dot}`} />
+      <span className={`inline-block size-2 rounded-full ${view.dot}`} />
       {view.text}
     </div>
   )

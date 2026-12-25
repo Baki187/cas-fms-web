@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
+import { Plus } from 'lucide-react'
 import type { CrudApi } from '../api/admin'
 import { useApiData } from '../hooks/useApiData'
 import { useFormErrors } from '../hooks/useFormErrors'
@@ -11,7 +12,9 @@ import type { Column } from './DataTable'
 import FormFields, { emptyValues, toRequestBody, valuesFrom } from './FormFields'
 import type { FieldDef, FormValues } from './FormFields'
 import FormModal from './FormModal'
-import { btnDanger, btnPrimary, btnSecondary } from './ui'
+import { PageActions } from './Page'
+import Button from './ui/Button'
+import Panel from './ui/Panel'
 
 export interface RowContext {
   reload: () => Promise<void>
@@ -20,9 +23,9 @@ export interface RowContext {
 interface CrudSectionProps<T extends { id: number }> {
   /** data-testid öneki (ör. "munition"): munition-table, munition-add-button, munition-form-name ... */
   resource: string
-  /** Bölüm başlığı (aynı sayfada birden fazla bölüm varsa). */
+  /** Panel başlığı (sayfanın ikinci bölümü). Verilmezse ekleme butonu sayfa başlığının yanına yerleşir. */
   heading?: string
-  /** Tekil kayıt adı: "Harici Yük" → "Harici Yük Ekle", "Harici yük kaydedildi". */
+  /** Tekil kayıt adı: "Harici yük" → "Harici yük ekle", "Harici yük güncellendi". */
   itemLabel: string
   /** Sabit olmalı (modül düzeyinde ya da useMemo ile); değişirse liste yeniden yüklenir. */
   api: CrudApi<T>
@@ -140,63 +143,73 @@ export default function CrudSection<T extends { id: number }>({
 
   const hasRowActions = Boolean(extraActions || api.update || api.remove)
 
-  return (
-    <div className="mb-8">
-      <div className="mb-3 flex items-center justify-between gap-4">
-        {heading ? (
-          <h2 className="font-mono text-sm font-bold uppercase tracking-widest text-fg">{heading}</h2>
-        ) : (
-          <span />
-        )}
-        {api.create && (
-          <button type="button" data-testid={`${resource}-add-button`} onClick={openCreate} className={btnPrimary}>
-            + {itemLabel} Ekle
-          </button>
-        )}
-      </div>
+  const addButton = api.create && (
+    <Button
+      variant={heading ? 'secondary' : 'primary'}
+      size={heading ? 'md' : 'lg'}
+      icon={Plus}
+      data-testid={`${resource}-add-button`}
+      onClick={openCreate}
+    >
+      {itemLabel} ekle
+    </Button>
+  )
 
-      <DataTable
-        resource={resource}
-        columns={columns}
-        rows={rows}
-        loading={loading}
-        emptyMessage={emptyMessage}
-        onRowClick={onRowClick}
-        selectedId={selectedId}
-        actions={
-          hasRowActions
-            ? (row) => (
-                <>
-                  {extraActions?.(row, { reload })}
-                  {api.update && (
-                    <button
-                      type="button"
-                      data-testid={`${resource}-edit-${row.id}`}
-                      onClick={() => openEdit(row)}
-                      className={btnSecondary}
-                    >
-                      Düzenle
-                    </button>
-                  )}
-                  {api.remove && (
-                    <button
-                      type="button"
-                      data-testid={`${resource}-delete-${row.id}`}
-                      onClick={() => setDeleting(row)}
-                      className={btnDanger}
-                    >
-                      Sil
-                    </button>
-                  )}
-                </>
-              )
-            : undefined
-        }
-      />
+  const table = (
+    <DataTable
+      resource={resource}
+      columns={columns}
+      rows={rows}
+      loading={loading}
+      emptyMessage={emptyMessage}
+      emptyAction={
+        api.create && (
+          <Button icon={Plus} data-testid={`${resource}-empty-action`} onClick={openCreate}>
+            {itemLabel} ekle
+          </Button>
+        )
+      }
+      framed={!heading}
+      onRowClick={onRowClick}
+      selectedId={selectedId}
+      actions={
+        hasRowActions
+          ? (row) => (
+              <>
+                {extraActions?.(row, { reload })}
+                {api.update && (
+                  <Button data-testid={`${resource}-edit-${row.id}`} onClick={() => openEdit(row)}>
+                    Düzenle
+                  </Button>
+                )}
+                {api.remove && (
+                  <Button variant="danger" data-testid={`${resource}-delete-${row.id}`} onClick={() => setDeleting(row)}>
+                    Sil
+                  </Button>
+                )}
+              </>
+            )
+          : undefined
+      }
+    />
+  )
+
+  return (
+    <>
+      {heading ? (
+        <Panel title={heading} actions={addButton} flush>
+          {table}
+        </Panel>
+      ) : (
+        <>
+          <PageActions>{addButton}</PageActions>
+          {table}
+        </>
+      )}
 
       {editing && (
         <FormModal
-          title={editing.mode === 'create' ? `${itemLabel} Ekle` : `${itemLabel} Düzenle`}
+          title={editing.mode === 'create' ? `${itemLabel} ekle` : `${itemLabel} düzenle`}
           resource={resource}
           error={modalError}
           submitting={submitting}
@@ -215,7 +228,7 @@ export default function CrudSection<T extends { id: number }>({
 
       {deleting && (
         <ConfirmDialog
-          title={`${itemLabel} Sil`}
+          title={`${itemLabel} sil`}
           message={`"${describe(deleting)}" silinsin mi? Bu işlem geri alınamaz.`}
           confirmLabel="Sil"
           busy={deleteBusy}
@@ -223,6 +236,6 @@ export default function CrudSection<T extends { id: number }>({
           onCancel={() => setDeleting(null)}
         />
       )}
-    </div>
+    </>
   )
 }

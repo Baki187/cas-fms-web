@@ -4,6 +4,7 @@ import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import type { MunitionCategory } from '../../types/admin'
 import type { HangarStation } from './types'
+import { COLORS } from '../../theme'
 
 /** Askı bloğunun yüksekliği (m). */
 const PYLON_HEIGHT = 0.14
@@ -37,7 +38,13 @@ export default function Stores({ stations, selectedStation, onSelectStation, deb
               onSelectStation && (
                 <mesh position={[0, -0.09, 0]}>
                   <sphereGeometry args={[selected ? 0.13 : 0.09, 20, 14]} />
-                  <meshStandardMaterial color="#39ff14" emissive="#39ff14" emissiveIntensity={selected ? 0.9 : 0.25} transparent opacity={0.75} />
+                  <meshStandardMaterial
+                    color={selected ? COLORS.action : COLORS.muted}
+                    emissive={selected ? COLORS.action : COLORS.muted}
+                    emissiveIntensity={selected ? 0.9 : 0.25}
+                    transparent
+                    opacity={0.75}
+                  />
                 </mesh>
               )
             )}
@@ -45,10 +52,10 @@ export default function Stores({ stations, selectedStation, onSelectStation, deb
               <>
                 <mesh renderOrder={10}>
                   <sphereGeometry args={[0.07, 16, 12]} />
-                  <meshBasicMaterial color="#ffb000" depthTest={false} transparent />
+                  <meshBasicMaterial color={COLORS.warn} depthTest={false} transparent />
                 </mesh>
                 <Html center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
-                  <span data-testid={`hangar-debug-${station.stationNo}`} className="rounded-full bg-warn px-1.5 font-mono text-xs font-bold text-bg">
+                  <span data-testid={`hangar-debug-${station.stationNo}`} className="rounded-full bg-warn num px-1.5 text-small font-semibold text-bg">
                     {station.stationNo}
                   </span>
                 </Html>
@@ -79,7 +86,8 @@ function dimensions(category: MunitionCategory, weightLb: number): { length: num
 
 function Store({ category, weightLb, selected }: { category: MunitionCategory; weightLb: number; selected: boolean }) {
   const { length, radius } = dimensions(category, weightLb)
-  const color = selected ? '#7fbf6e' : '#6f7478'
+  // Seçili yük camgöbeğine çalar: etkileşimli öğe rengi
+  const color = selected ? '#4fb3cc' : '#6f7478'
   return (
     <group>
       <mesh position={[0, -PYLON_HEIGHT / 2, 0]}>

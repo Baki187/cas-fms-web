@@ -8,7 +8,8 @@ import type { Column } from './DataTable'
 import type { FieldDef } from './FormFields'
 import Page from './Page'
 import StatusBadge from './StatusBadge'
-import { btnPrimary, btnWarn, inputBase } from './ui'
+import Button from './ui/Button'
+import { selectClass } from './ui/styles'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { useFormErrors } from '../hooks/useFormErrors'
@@ -18,15 +19,15 @@ import { ROLE_LABELS } from '../types/auth'
 import type { Role } from '../types/auth'
 
 const formFields = (roles: Role[]): FieldDef[] => [
-  { name: 'serviceNumber', label: 'Sicil no', type: 'text', placeholder: '6–10 haneli' },
-  { name: 'fullName', label: 'Ad soyad', type: 'text' },
+  { name: 'serviceNumber', label: 'Sicil no', type: 'text', hint: '6–10 haneli' },
   { name: 'rank', label: 'Rütbe', type: 'text' },
+  { name: 'fullName', label: 'Ad soyad', type: 'text' },
   { name: 'role', label: 'Rol', type: 'select', options: roles.map((r) => ({ value: r, label: ROLE_LABELS[r] })) },
-  { name: 'password', label: 'Parola', type: 'password', placeholder: 'En az 8 karakter' },
+  { name: 'password', label: 'Parola', type: 'password', hint: 'En az 8 karakter' },
 ]
 
 const tableColumns = (resource: string): Column<AdminUser>[] => [
-  { header: 'Sicil no', render: (u) => u.serviceNumber, className: 'font-mono' },
+  { header: 'Sicil no', render: (u) => u.serviceNumber, className: 'num' },
   { header: 'Rütbe', render: (u) => u.rank },
   { header: 'Ad soyad', render: (u) => u.fullName },
   { header: 'Rol', render: (u) => <span data-testid={`${resource}-role-${u.id}`}>{ROLE_LABELS[u.role]}</span> },
@@ -36,7 +37,7 @@ const tableColumns = (resource: string): Column<AdminUser>[] => [
       u.active ? (
         <StatusBadge label="Aktif" tone="ok" testId={`${resource}-status-${u.id}`} />
       ) : (
-        <StatusBadge label="Askıda" tone="danger" testId={`${resource}-status-${u.id}`} />
+        <StatusBadge label="Askıda" tone="warn" testId={`${resource}-status-${u.id}`} />
       ),
   },
 ]
@@ -107,34 +108,32 @@ export default function UserManagement({
           pageErrors={pageErrors}
         />
         {user.active ? (
-          <button
-            type="button"
+          <Button
             data-testid={`${resource}-suspend-${user.id}`}
             disabled={isSelf || !allowed}
             title={isSelf ? 'Kendi hesabınızı askıya alamazsınız' : allowed ? undefined : NO_PERMISSION}
             onClick={() => setStatusTarget({ user, reload })}
-            className={btnWarn}
+            className="w-28 px-0!"
           >
-            Askıya Al
-          </button>
+            Askıya al
+          </Button>
         ) : (
-          <button
-            type="button"
+          <Button
             data-testid={`${resource}-activate-${user.id}`}
             disabled={!allowed}
             title={allowed ? undefined : NO_PERMISSION}
             onClick={() => setStatusTarget({ user, reload })}
-            className={btnPrimary}
+            className="w-28 px-0!"
           >
             Etkinleştir
-          </button>
+          </Button>
         )}
       </>
     )
   }
 
   return (
-    <Page title={title} error={pageErrors.message} onDismissError={pageErrors.clear}>
+    <Page title={title} section="Kullanıcı yönetimi" error={pageErrors.message} onDismissError={pageErrors.clear}>
       <CrudSection<AdminUser>
         resource={resource}
         itemLabel={itemLabel}
@@ -149,13 +148,14 @@ export default function UserManagement({
 
       {statusTarget && (
         <ConfirmDialog
-          title={statusTarget.user.active ? 'Hesabı Askıya Al' : 'Hesabı Etkinleştir'}
+          title={statusTarget.user.active ? 'Hesabı askıya al' : 'Hesabı etkinleştir'}
           message={
             statusTarget.user.active
               ? `${statusTarget.user.rank} ${statusTarget.user.fullName} (${statusTarget.user.serviceNumber}) askıya alınsın mı? Kullanıcı sisteme giriş yapamayacak.`
               : `${statusTarget.user.rank} ${statusTarget.user.fullName} (${statusTarget.user.serviceNumber}) etkinleştirilsin mi?`
           }
-          confirmLabel={statusTarget.user.active ? 'Askıya Al' : 'Etkinleştir'}
+          confirmLabel={statusTarget.user.active ? 'Askıya al' : 'Etkinleştir'}
+          tone={statusTarget.user.active ? 'danger' : 'primary'}
           busy={statusBusy}
           onConfirm={changeStatus}
           onCancel={() => setStatusTarget(null)}
@@ -179,6 +179,7 @@ function RoleChanger({ resource, user, roles, allowed, reload, pageErrors }: Rol
   const showToast = useToast()
   const [role, setRole] = useState<Role>(user.role)
   const [saving, setSaving] = useState(false)
+  const changed = role !== user.role
   // Kullanıcının şu anki rolü atanabilir değilse yine de listede görünsün (satır pasiftir)
   const options = roles.includes(user.role) ? roles : [user.role, ...roles]
 
@@ -205,7 +206,7 @@ function RoleChanger({ resource, user, roles, allowed, reload, pageErrors }: Rol
         disabled={!allowed}
         title={allowed ? undefined : NO_PERMISSION}
         onChange={(e) => setRole(e.target.value as Role)}
-        className={`${inputBase} w-auto border-line py-1 text-xs disabled:cursor-not-allowed disabled:opacity-40`}
+        className={`${selectClass} w-40`}
       >
         {options.map((r) => (
           <option key={r} value={r}>
@@ -213,15 +214,16 @@ function RoleChanger({ resource, user, roles, allowed, reload, pageErrors }: Rol
           </option>
         ))}
       </select>
-      <button
-        type="button"
+      <Button
         data-testid={`${resource}-role-save-${user.id}`}
-        disabled={!allowed || saving || role === user.role}
+        disabled={!allowed || saving || !changed}
         onClick={save}
-        className={btnPrimary}
+        // Rol değişmedikçe sessiz durur, değişince birincil olur
+        variant={changed ? 'primary' : 'quiet'}
+        className={changed ? '' : 'disabled:border-transparent disabled:bg-transparent'}
       >
         Kaydet
-      </button>
+      </Button>
     </div>
   )
 }

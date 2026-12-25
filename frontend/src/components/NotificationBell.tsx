@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Bell } from 'lucide-react'
 import { errorMessage } from '../api/client'
 import { notificationsApi, onNotificationsChanged } from '../api/notifications'
+import { useOpenNotification } from '../hooks/useOpenNotification'
 import type { Notification } from '../types/notification'
 import NotificationRow from './NotificationRow'
+import { linkClass } from './ui/styles'
 
 const POLL_INTERVAL_MS = 30_000
 
@@ -14,6 +17,7 @@ export default function NotificationBell() {
   const [items, setItems] = useState<Notification[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
+  const openNotification = useOpenNotification((e) => setError(errorMessage(e)))
 
   const refreshCount = useCallback(async () => {
     try {
@@ -66,15 +70,6 @@ export default function NotificationBell() {
     setOpen(!open)
   }
 
-  async function markRead(item: Notification) {
-    if (item.read) return
-    try {
-      await notificationsApi.markRead(item.id)
-    } catch (e) {
-      setError(errorMessage(e))
-    }
-  }
-
   async function markAllRead() {
     try {
       await notificationsApi.markAllRead()
@@ -89,15 +84,16 @@ export default function NotificationBell() {
         type="button"
         data-testid="notification-bell"
         onClick={toggle}
-        aria-label="Bildirimler"
-        className={`flex items-center gap-2 border px-3 py-1.5 font-mono text-xs uppercase tracking-widest ${
-          open ? 'border-accent text-accent' : 'border-line text-fg hover:border-fg'
+        aria-label={`Bildirimler (${count} okunmamış)`}
+        aria-expanded={open}
+        className={`flex h-9 items-center gap-2 rounded-control border px-2.5 ${
+          open ? 'border-action text-action' : 'border-transparent hover:bg-inset'
         }`}
       >
-        Bildirim
+        <Bell aria-hidden size={19} />
         <span
           data-testid="notification-count"
-          className={`min-w-5 px-1 text-center font-bold ${count > 0 ? 'bg-warn text-bg' : 'bg-line text-muted'}`}
+          className={`num min-w-5 rounded-full px-1.5 text-center text-small font-semibold ${count > 0 ? 'bg-warn text-bg' : 'bg-inset text-muted'}`}
         >
           {count}
         </span>
@@ -106,29 +102,29 @@ export default function NotificationBell() {
       {open && (
         <div
           data-testid="notification-list"
-          className="absolute right-0 z-30 mt-2 w-96 border border-line bg-panel shadow-lg"
+          className="absolute right-0 z-30 mt-2 w-96 animate-open rounded-control border border-control bg-panel"
         >
           <div className="flex items-center justify-between border-b border-line px-4 py-2">
-            <span className="font-mono text-xs uppercase tracking-widest text-muted">Bildirimler</span>
+            <span className="font-display text-sub font-semibold">Bildirimler</span>
             <button
               type="button"
               data-testid="notification-read-all"
               onClick={markAllRead}
               disabled={count === 0}
-              className="font-mono text-xs text-accent hover:underline disabled:cursor-not-allowed disabled:opacity-40 disabled:no-underline"
+              className="font-medium text-action enabled:hover:underline disabled:cursor-not-allowed disabled:text-muted"
             >
               Tümünü okundu yap
             </button>
           </div>
           {error && (
-            <p data-testid="notification-error" className="px-4 py-2 text-xs text-danger">
+            <p data-testid="notification-error" className="px-4 py-2 text-danger">
               {error}
             </p>
           )}
           <ul className="max-h-96 overflow-y-auto">
-            {items === null && <li className="px-4 py-4 font-mono text-xs text-muted">YÜKLENİYOR…</li>}
+            {items === null && <li className="px-4 py-4 text-muted">Yükleniyor…</li>}
             {items?.length === 0 && (
-              <li data-testid="notification-empty" className="px-4 py-4 text-sm text-muted">
+              <li data-testid="notification-empty" className="px-4 py-4 text-muted">
                 Bildirim yok
               </li>
             )}
@@ -137,7 +133,10 @@ export default function NotificationBell() {
                 key={item.id}
                 item={item}
                 testId={`notification-item-${item.id}`}
-                onClick={() => markRead(item)}
+                onClick={() => {
+                  if (item.missionId != null) setOpen(false)
+                  void openNotification(item)
+                }}
               />
             ))}
           </ul>
@@ -145,7 +144,7 @@ export default function NotificationBell() {
             to="/notifications"
             data-testid="notification-see-all"
             onClick={() => setOpen(false)}
-            className="block border-t border-line px-4 py-2 text-center font-mono text-xs text-accent hover:underline"
+            className={`block border-t border-line px-4 py-2.5 text-center font-medium ${linkClass}`}
           >
             Tümünü gör
           </Link>

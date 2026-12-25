@@ -5,12 +5,15 @@ import type { Column } from '../../components/DataTable'
 import type { FieldDef } from '../../components/FormFields'
 import FormModal from '../../components/FormModal'
 import Page from '../../components/Page'
-import { btnSecondary } from '../../components/ui'
+import Button from '../../components/ui/Button'
+import EmptyState from '../../components/ui/EmptyState'
+import Loading from '../../components/ui/Loading'
 import { useToast } from '../../context/ToastContext'
 import { useFormErrors } from '../../hooks/useFormErrors'
 import type { FormErrors } from '../../hooks/useFormErrors'
 import { AIRCRAFT_CATEGORY_LABELS, MUNITION_CATEGORY_LABELS } from '../../types/admin'
 import type { AircraftCategory, AircraftType, Hardpoint, Munition } from '../../types/admin'
+import { formatExact, formatPosition } from '../../utils/format'
 
 const CATEGORIES = Object.keys(AIRCRAFT_CATEGORY_LABELS) as AircraftCategory[]
 
@@ -22,38 +25,38 @@ const TYPE_FIELDS: FieldDef[] = [
     type: 'select',
     options: CATEGORIES.map((c) => ({ value: c, label: AIRCRAFT_CATEGORY_LABELS[c] })),
   },
-  { name: 'emptyWeightLb', label: 'Boş ağırlık (lb)', type: 'number' },
-  { name: 'mtowLb', label: 'Azami kalkış ağırlığı (lb)', type: 'number' },
-  { name: 'internalFuelLb', label: 'İç yakıt kapasitesi (lb)', type: 'number' },
-  { name: 'baseFuelFlowLbPerHr', label: 'Taban yakıt akışı (lb/saat)', type: 'number' },
-  { name: 'cruiseSpeedKt', label: 'Seyir hızı (kt)', type: 'number' },
+  { name: 'emptyWeightLb', label: 'Boş ağırlık', type: 'number', unit: 'lb' },
+  { name: 'mtowLb', label: 'Azami kalkış ağırlığı', type: 'number', unit: 'lb' },
+  { name: 'internalFuelLb', label: 'İç yakıt kapasitesi', type: 'number', unit: 'lb' },
+  { name: 'baseFuelFlowLbPerHr', label: 'Taban yakıt akışı', type: 'number', unit: 'lb/saat' },
+  { name: 'cruiseSpeedKt', label: 'Seyir hızı', type: 'number', unit: 'kt' },
   { name: 'modelFile', label: '3D model dosyası', type: 'text', optional: true, placeholder: 'ör. f16.glb' },
 ]
 
 const TYPE_COLUMNS: Column<AircraftType>[] = [
-  { header: 'Ad', render: (t) => t.name, className: 'font-bold' },
+  { header: 'Ad', render: (t) => t.name, className: 'font-semibold' },
   { header: 'Kategori', render: (t) => AIRCRAFT_CATEGORY_LABELS[t.category] ?? t.category },
-  { header: 'Boş ağ. (lb)', render: (t) => t.emptyWeightLb, numeric: true },
-  { header: 'MTOW (lb)', render: (t) => t.mtowLb, numeric: true },
-  { header: 'İç yakıt (lb)', render: (t) => t.internalFuelLb, numeric: true },
-  { header: 'Yakıt akışı (lb/saat)', render: (t) => t.baseFuelFlowLbPerHr, numeric: true },
-  { header: 'Seyir (kt)', render: (t) => t.cruiseSpeedKt, numeric: true },
+  { header: 'Boş ağ. (lb)', render: (t) => formatExact(t.emptyWeightLb), numeric: true },
+  { header: 'MTOW (lb)', render: (t) => formatExact(t.mtowLb), numeric: true },
+  { header: 'İç yakıt (lb)', render: (t) => formatExact(t.internalFuelLb), numeric: true },
+  { header: 'Yakıt akışı (lb/saat)', render: (t) => formatExact(t.baseFuelFlowLbPerHr), numeric: true },
+  { header: 'Seyir (kt)', render: (t) => formatExact(t.cruiseSpeedKt), numeric: true },
 ]
 
 const HARDPOINT_FIELDS: FieldDef[] = [
   { name: 'stationNo', label: 'İstasyon no', type: 'number' },
-  { name: 'maxLoadLb', label: 'Azami yük (lb)', type: 'number' },
-  { name: 'posX', label: 'X konumu', type: 'number' },
-  { name: 'posY', label: 'Y konumu', type: 'number' },
-  { name: 'posZ', label: 'Z konumu', type: 'number' },
+  { name: 'maxLoadLb', label: 'Azami yük', type: 'number', unit: 'lb' },
+  { name: 'posX', label: 'X konumu', type: 'number', unit: 'm' },
+  { name: 'posY', label: 'Y konumu', type: 'number', unit: 'm' },
+  { name: 'posZ', label: 'Z konumu', type: 'number', unit: 'm' },
 ]
 
 const HARDPOINT_COLUMNS: Column<Hardpoint>[] = [
   { header: 'No', render: (h) => h.stationNo, numeric: true },
-  { header: 'Azami yük (lb)', render: (h) => h.maxLoadLb, numeric: true },
-  { header: 'X', render: (h) => h.posX, numeric: true },
-  { header: 'Y', render: (h) => h.posY, numeric: true },
-  { header: 'Z', render: (h) => h.posZ, numeric: true },
+  { header: 'Azami yük (lb)', render: (h) => formatExact(h.maxLoadLb), numeric: true },
+  { header: 'X (m)', render: (h) => formatPosition(h.posX), numeric: true },
+  { header: 'Y (m)', render: (h) => formatPosition(h.posY), numeric: true },
+  { header: 'Z (m)', render: (h) => formatPosition(h.posZ), numeric: true },
 ]
 
 /** /admin/aircraft-types — Uçak Tipleri (REQ-INV-03), istasyonları (REQ-INV-04) ve uyumluluk (REQ-INV-02). */
@@ -71,31 +74,35 @@ export default function AircraftTypesPage() {
   const selected = types.find((t) => t.id === selectedId) ?? null
 
   return (
-    <Page title="Uçak Tipleri" error={pageErrors.message} onDismissError={pageErrors.clear}>
-      <CrudSection<AircraftType>
-        resource="aircraft-type"
-        heading="Tipler"
-        itemLabel="Uçak Tipi"
-        api={aircraftTypesApi}
-        columns={TYPE_COLUMNS}
-        fields={TYPE_FIELDS}
-        pageErrors={pageErrors}
-        emptyMessage="Kayıtlı uçak tipi yok"
-        describe={(t) => t.name}
-        onRowClick={(t) => setSelectedId(t.id)}
-        selectedId={selectedId}
-        onRowsChange={handleRowsChange}
-      />
-
-      {selected ? (
-        <div data-testid="aircraft-type-detail" className="border border-line bg-panel p-4">
-          <HardpointsSection key={selected.id} type={selected} pageErrors={pageErrors} />
+    <Page title="Uçak tipleri" section="Envanter" error={pageErrors.message} onDismissError={pageErrors.clear}>
+      {/* Geniş ekranda liste ve ayrıntı yan yana; 1440'ta yedi sayısal sütun yarım genişliğe sığmaz */}
+      <div className="grid items-start gap-4 min-[1760px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="min-w-0">
+          <CrudSection<AircraftType>
+            resource="aircraft-type"
+            itemLabel="Uçak tipi"
+            api={aircraftTypesApi}
+            columns={TYPE_COLUMNS}
+            fields={TYPE_FIELDS}
+            pageErrors={pageErrors}
+            emptyMessage="Kayıtlı uçak tipi yok"
+            describe={(t) => t.name}
+            onRowClick={(t) => setSelectedId(t.id)}
+            selectedId={selectedId}
+            onRowsChange={handleRowsChange}
+          />
         </div>
-      ) : (
-        <p data-testid="aircraft-type-detail-hint" className="text-sm text-muted">
-          İstasyonlarını görmek için listeden bir uçak tipi seçin.
-        </p>
-      )}
+
+        {selected ? (
+          <div data-testid="aircraft-type-detail" className="min-w-0">
+            <HardpointsSection key={selected.id} type={selected} pageErrors={pageErrors} />
+          </div>
+        ) : (
+          <div className="rounded-panel border border-dashed border-line">
+            <EmptyState testId="aircraft-type-detail-hint">İstasyonlarını görmek için listeden bir uçak tipi seçin.</EmptyState>
+          </div>
+        )}
+      </div>
     </Page>
   )
 }
@@ -108,7 +115,7 @@ function HardpointsSection({ type, pageErrors }: { type: AircraftType; pageError
     <>
       <CrudSection<Hardpoint>
         resource="hardpoint"
-        heading={`${type.name} — İstasyonlar`}
+        heading={`${type.name} istasyonları`}
         itemLabel="İstasyon"
         api={api}
         columns={HARDPOINT_COLUMNS}
@@ -117,14 +124,9 @@ function HardpointsSection({ type, pageErrors }: { type: AircraftType; pageError
         emptyMessage="Bu tipte tanımlı istasyon yok"
         describe={(h) => `İstasyon ${h.stationNo}`}
         extraActions={(h) => (
-          <button
-            type="button"
-            data-testid={`hardpoint-compatibility-${h.id}`}
-            onClick={() => setCompatibilityFor(h)}
-            className={btnSecondary}
-          >
+          <Button data-testid={`hardpoint-compatibility-${h.id}`} onClick={() => setCompatibilityFor(h)}>
             Uyumluluk
-          </button>
+          </Button>
         )}
       />
       {compatibilityFor && (
@@ -177,29 +179,29 @@ function CompatibilityEditor({ hardpoint, onClose }: { hardpoint: Hardpoint; onC
 
   return (
     <FormModal
-      title={`İstasyon ${hardpoint.stationNo} — Uyumlu Harici Yükler`}
+      title={`İstasyon ${hardpoint.stationNo} için uyumlu harici yükler`}
       resource="compatibility"
       error={errors.message}
       submitting={saving || munitions === null}
       onSubmit={save}
       onClose={onClose}
     >
-      {munitions === null && !errors.message && <p className="font-mono text-xs text-muted">YÜKLENİYOR…</p>}
-      {munitions?.length === 0 && <p className="text-sm text-muted">Önce harici yük tanımlayın.</p>}
+      {munitions === null && !errors.message && <Loading />}
+      {munitions?.length === 0 && <p className="text-muted">Önce harici yük tanımlayın.</p>}
       <ul className="space-y-1">
         {munitions?.map((m) => (
           <li key={m.id}>
-            <label className="flex cursor-pointer items-center gap-3 border border-line px-3 py-2 hover:border-accent">
+            <label className="flex min-h-10 cursor-pointer items-center gap-3 rounded-control border border-line px-3 hover:bg-inset has-checked:border-action/60">
               <input
                 type="checkbox"
                 data-testid={`compatibility-munition-${m.id}`}
                 checked={checked.has(m.id)}
                 onChange={() => toggle(m.id)}
-                className="accent-[#39ff14]"
+                className="size-4 accent-action"
               />
-              <span className="flex-1 text-sm">{m.name}</span>
-              <span className="text-xs text-muted">{MUNITION_CATEGORY_LABELS[m.category]}</span>
-              <span className="w-20 text-right font-mono text-xs text-muted">{m.weightLb} lb</span>
+              <span className="flex-1">{m.name}</span>
+              <span className="text-small text-muted">{MUNITION_CATEGORY_LABELS[m.category]}</span>
+              <span className="num w-20 text-right text-muted">{formatExact(m.weightLb)} lb</span>
             </label>
           </li>
         ))}

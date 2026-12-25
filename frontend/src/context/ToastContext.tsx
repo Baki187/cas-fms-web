@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
+import { CircleCheck } from 'lucide-react'
 
 const TOAST_DURATION_MS = 3000
 
@@ -29,8 +30,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         <div
           data-testid="toast"
           role="status"
-          className="fixed bottom-6 right-6 z-50 border border-accent bg-panel px-4 py-3 font-mono text-sm text-accent shadow-lg"
+          // Eylem çubuğunun üstünde durur; altındaki butonlara tıklamayı engellemez
+          className="pointer-events-none fixed right-6 bottom-24 z-50 flex animate-open items-center gap-2.5 rounded-control border border-ok/60 bg-panel px-4 py-3 text-ok"
         >
+          <CircleCheck aria-hidden size={18} />
           {toast.message}
         </div>
       )}

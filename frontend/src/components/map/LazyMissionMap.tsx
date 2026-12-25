@@ -30,7 +30,7 @@ class MapErrorBoundary extends Component<{ children: ReactNode }, { failed: bool
 
 function Notice({ testId, children }: { testId: string; children: ReactNode }) {
   return (
-    <div data-testid={testId} className="flex h-96 items-center justify-center border border-line bg-bg font-mono text-xs uppercase tracking-widest text-muted">
+    <div data-testid={testId} className="flex h-96 items-center justify-center rounded-panel border border-line bg-panel text-muted">
       {children}
     </div>
   )

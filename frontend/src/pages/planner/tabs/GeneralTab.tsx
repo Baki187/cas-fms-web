@@ -4,12 +4,36 @@ import { plannerApi } from '../../../api/missions'
 import ConfirmDialog from '../../../components/ConfirmDialog'
 import FormFields, { toRequestBody } from '../../../components/FormFields'
 import type { FieldDef } from '../../../components/FormFields'
-import { btnPrimary } from '../../../components/ui'
+import Button from '../../../components/ui/Button'
+import Panel from '../../../components/ui/Panel'
 import { useDraft } from '../../../hooks/useDraft'
+import type { AircraftTypeDetail, Calculation } from '../../../types/mission'
+import { formatDateTime, formatNm } from '../../../utils/format'
 import type { Catalog, EditTabProps } from './types'
 
-/** Genel bilgiler (REQ-MSN-02): ad, uçak, pilot, bekleme süresi. */
-export default function GeneralTab({ mission, catalog, readOnly, onSaved, onDirtyChange, onError, clearError }: EditTabProps & { catalog: Catalog }) {
+const ASSIGNMENT_HINT = 'Pilota göndermek için gerekir'
+
+interface GeneralTabProps extends EditTabProps {
+  catalog: Catalog
+  typeDetail: AircraftTypeDetail | null
+  latest: Calculation | null
+  /** Görev son hesaptan sonra değişti mi? */
+  stale: boolean
+}
+
+/** Genel bilgiler (REQ-MSN-02): ad, bekleme süresi, uçak, pilot; yanında görevin özeti. */
+export default function GeneralTab({
+  mission,
+  catalog,
+  typeDetail,
+  latest,
+  stale,
+  readOnly,
+  onSaved,
+  onDirtyChange,
+  onError,
+  clearError,
+}: GeneralTabProps) {
   const { draft, setDraft, dirty, resetOnNextBaseline } = useDraft({
     name: mission.name,
     aircraftId: mission.aircraft ? String(mission.aircraft.id) : '',
@@ -33,19 +57,19 @@ export default function GeneralTab({ mission, catalog, readOnly, onSaved, onDirt
 
   const fields: FieldDef[] = [
     { name: 'name', label: 'Görev adı', type: 'text' },
+    { name: 'loiterMinutes', label: 'Bekleme süresi', type: 'number', unit: 'dk', hint: 'Görev noktası üzerinde, 0–240' },
     {
       name: 'aircraftId',
       label: 'Uçak',
       type: 'select',
       numeric: true,
-      optional: true,
+      hint: ASSIGNMENT_HINT,
       options: catalog.aircraft.map((a) => ({
         value: String(a.id),
-        label: `${a.tailNumber} — ${a.aircraftTypeName} — ${a.squadronName}`,
+        label: `${a.tailNumber}, ${a.aircraftTypeName}, ${a.squadronName}`,
       })),
     },
-    { name: 'pilotId', label: 'Pilot', type: 'select', numeric: true, optional: true, options: pilotOptions },
-    { name: 'loiterMinutes', label: 'Bekleme süresi (dk)', type: 'number', placeholder: '0–240' },
+    { name: 'pilotId', label: 'Pilot', type: 'select', numeric: true, hint: ASSIGNMENT_HINT, options: pilotOptions },
   ]
 
   const newAircraft = catalog.aircraft.find((a) => String(a.id) === draft.aircraftId)
@@ -74,32 +98,50 @@ export default function GeneralTab({ mission, catalog, readOnly, onSaved, onDirt
     }
   }
 
+  const stationCount = typeDetail?.hardpoints.length
+  const summary: [string, string][] = [
+    ['Uçak tipi', mission.aircraft?.aircraftTypeName ?? '—'],
+    ['Dolu istasyon', stationCount == null ? '—' : `${mission.loadouts.length} / ${stationCount}`],
+    ['Rota noktası', String(mission.waypoints.length)],
+    ['Kısıtlı bölge', String(mission.threatSites.length)],
+    ['Son hesap', latest ? formatDateTime(latest.calculatedAt) : 'Henüz yok'],
+    ['Rota uzunluğu', formatNm(latest?.routeLengthNm)],
+  ]
+
   return (
-    <div className="max-w-3xl">
-      <fieldset disabled={readOnly}>
-        <FormFields
-          resource="mission"
-          fields={fields}
-          values={draft}
-          errors={fieldErrors}
-          onChange={(name, value) => setDraft((prev) => ({ ...prev, [name]: value }))}
-        />
-      </fieldset>
-      <div className="flex justify-end">
-        <button
-          type="button"
-          data-testid="mission-general-save-button"
-          disabled={readOnly || saving || !dirty}
-          onClick={requestSave}
-          className={btnPrimary}
-        >
-          {saving ? 'Kaydediliyor…' : 'Kaydet'}
-        </button>
-      </div>
+    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <Panel title="Görev bilgileri">
+        <fieldset disabled={readOnly}>
+          <FormFields
+            resource="mission"
+            fields={fields}
+            values={draft}
+            errors={fieldErrors}
+            onChange={(name, value) => setDraft((prev) => ({ ...prev, [name]: value }))}
+          />
+        </fieldset>
+        <div className="flex justify-end">
+          <Button variant="primary" data-testid="mission-general-save-button" disabled={readOnly || saving || !dirty} onClick={requestSave}>
+            {saving ? 'Kaydediliyor…' : 'Kaydet'}
+          </Button>
+        </div>
+      </Panel>
+
+      <Panel title="Görev özeti">
+        <dl data-testid="mission-summary" className="divide-y divide-line border-t border-line">
+          {summary.map(([label, value]) => (
+            <div key={label} className="flex items-baseline justify-between gap-4 py-2">
+              <dt className="text-muted">{label}</dt>
+              <dd className="num text-right font-semibold">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        {latest && stale && <p className="text-small text-warn">Görev son hesaptan sonra değişti.</p>}
+      </Panel>
 
       {confirmTypeChange && (
         <ConfirmDialog
-          title="Uçak Tipi Değişiyor"
+          title="Uçak tipi değişiyor"
           message="Uçak tipi değişirse mevcut yükleme silinecek. Devam edilsin mi?"
           confirmLabel="Devam"
           onConfirm={save}

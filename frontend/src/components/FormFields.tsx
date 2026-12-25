@@ -1,4 +1,5 @@
-import { inputBase, kebab, labelClass } from './ui'
+import Field, { describedBy } from './ui/Field'
+import { inputClass, kebab, selectClass } from './ui/styles'
 
 export interface SelectOption {
   value: string
@@ -18,7 +19,11 @@ export interface FieldDef {
   options?: SelectOption[]
   numeric?: boolean
   optional?: boolean
+  /** Yalnızca örnek değer; kurallar `hint` ile yazılır (yazmaya başlayınca kaybolmaz). */
   placeholder?: string
+  hint?: string
+  /** Girdinin sağında yazan birim (ör. "lb"). */
+  unit?: string
 }
 
 export type FormValues = Record<string, string>
@@ -69,21 +74,16 @@ export default function FormFields({ resource, fields, values, errors, onChange 
       {fields.map((field) => {
         const id = `${resource}-form-${kebab(field.name)}`
         const error = errors[field.name]
-        const className = `${inputBase} ${error ? 'border-danger' : 'border-line'} ${field.type === 'number' ? 'font-mono' : ''}`
+        const common = {
+          id,
+          'data-testid': id,
+          value: values[field.name] ?? '',
+          ...describedBy(id, error, field.hint),
+        }
         return (
-          <div key={field.name}>
-            <label htmlFor={id} className={labelClass}>
-              {field.label}
-              {field.optional && <span className="normal-case tracking-normal"> (isteğe bağlı)</span>}
-            </label>
+          <Field key={field.name} id={id} label={field.label} optional={field.optional} hint={field.hint} error={error} unit={field.unit}>
             {field.type === 'select' ? (
-              <select
-                id={id}
-                data-testid={id}
-                value={values[field.name] ?? ''}
-                onChange={(e) => onChange(field.name, e.target.value)}
-                className={className}
-              >
+              <select {...common} onChange={(e) => onChange(field.name, e.target.value)} className={`${selectClass} w-full`}>
                 <option value="">Seçiniz</option>
                 {field.options?.map((o) => (
                   <option key={o.value} value={o.value}>
@@ -93,21 +93,16 @@ export default function FormFields({ resource, fields, values, errors, onChange 
               </select>
             ) : (
               <input
-                id={id}
-                data-testid={id}
+                {...common}
                 type={field.type}
                 step={field.type === 'number' ? 'any' : undefined}
                 autoComplete={field.type === 'password' ? 'new-password' : 'off'}
                 placeholder={field.placeholder}
-                value={values[field.name] ?? ''}
                 onChange={(e) => onChange(field.name, e.target.value)}
-                className={className}
+                className={`${inputClass} w-full ${field.type === 'number' ? 'num' : ''} ${field.unit ? 'pr-16' : ''}`}
               />
             )}
-            <p data-testid={`${id}-error`} className="mb-3 mt-1 min-h-4 text-xs text-danger">
-              {error}
-            </p>
-          </div>
+          </Field>
         )
       })}
     </div>

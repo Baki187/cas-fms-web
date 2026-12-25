@@ -6,6 +6,7 @@ import Page from '../../components/Page'
 import { useFormErrors } from '../../hooks/useFormErrors'
 import { MUNITION_CATEGORY_LABELS } from '../../types/admin'
 import type { Munition, MunitionCategory } from '../../types/admin'
+import { formatExact } from '../../utils/format'
 
 const CATEGORIES = Object.keys(MUNITION_CATEGORY_LABELS) as MunitionCategory[]
 
@@ -17,7 +18,7 @@ const FIELDS: FieldDef[] = [
     type: 'select',
     options: CATEGORIES.map((c) => ({ value: c, label: MUNITION_CATEGORY_LABELS[c] })),
   },
-  { name: 'weightLb', label: 'Ağırlık (lb)', type: 'number' },
+  { name: 'weightLb', label: 'Ağırlık', type: 'number', unit: 'lb' },
   { name: 'dragIndex', label: 'Drag index', type: 'number' },
   { name: 'modelFile', label: '3D model dosyası', type: 'text', optional: true, placeholder: 'ör. mk82.glb' },
 ]
@@ -25,19 +26,19 @@ const FIELDS: FieldDef[] = [
 const COLUMNS: Column<Munition>[] = [
   { header: 'Ad', render: (m) => m.name },
   { header: 'Kategori', render: (m) => MUNITION_CATEGORY_LABELS[m.category] ?? m.category },
-  { header: 'Ağırlık (lb)', render: (m) => m.weightLb, numeric: true },
-  { header: 'Drag index', render: (m) => m.dragIndex, numeric: true },
-  { header: 'Model', render: (m) => m.modelFile ?? '—', className: 'font-mono text-xs text-muted' },
+  { header: 'Ağırlık (lb)', render: (m) => formatExact(m.weightLb), numeric: true },
+  { header: 'Drag index', render: (m) => formatExact(m.dragIndex), numeric: true },
+  { header: 'Model', render: (m) => m.modelFile ?? '—', className: 'text-muted' },
 ]
 
 /** /admin/munitions — Harici Yükler (REQ-INV-01). */
 export default function MunitionsPage() {
   const pageErrors = useFormErrors()
   return (
-    <Page title="Harici Yükler" error={pageErrors.message} onDismissError={pageErrors.clear}>
+    <Page title="Harici yükler" section="Envanter" error={pageErrors.message} onDismissError={pageErrors.clear}>
       <CrudSection<Munition>
         resource="munition"
-        itemLabel="Harici Yük"
+        itemLabel="Harici yük"
         api={munitionsApi}
         columns={COLUMNS}
         fields={FIELDS}

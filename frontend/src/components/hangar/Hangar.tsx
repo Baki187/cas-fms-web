@@ -11,8 +11,9 @@ import type { ViewName } from './CameraRig'
 import { MODELS } from './models'
 import Stores from './Stores'
 import type { HangarProps } from './types'
+import { COLORS } from '../../theme'
 
-const BACKGROUND = '#101312'
+const BACKGROUND = COLORS.bg
 const VIEW_BUTTONS: { view: ViewName; label: string }[] = [
   { view: 'front', label: 'Ön' },
   { view: 'side', label: 'Yan' },
@@ -34,15 +35,15 @@ export default function Hangar({ modelFile, tailNumber, stations, selectedStatio
 
   if (!config) {
     return (
-      <p data-testid="hangar-no-model" className="border border-line bg-bg px-4 py-6 text-center text-sm text-muted">
+      <p data-testid="hangar-no-model" className="rounded-panel border border-line bg-panel px-4 py-6 text-center text-muted">
         Bu uçak tipi için 3D model tanımlı değil.
       </p>
     )
   }
 
   return (
-    <div className="border border-line">
-      <div className="flex flex-wrap items-center gap-1 border-b border-line bg-panel px-2 py-1">
+    <div className="overflow-hidden rounded-panel border border-line bg-panel">
+      <div className="flex flex-wrap items-center gap-1 border-b border-line px-2 py-1.5">
         {VIEW_BUTTONS.map((b) => (
           <button
             key={b.view}
@@ -53,15 +54,15 @@ export default function Hangar({ modelFile, tailNumber, stations, selectedStatio
               setView(b.view)
               setRequest((n) => n + 1)
             }}
-            className={`border px-3 py-1 text-xs uppercase tracking-wider ${view === b.view ? 'border-accent text-accent' : 'border-line text-muted hover:text-fg'}`}
+            className={`h-8 rounded-control border px-3 font-display font-semibold ${view === b.view ? 'border-action bg-action/15 text-action' : 'border-transparent text-muted hover:bg-inset hover:text-fg'}`}
           >
             {b.label}
           </button>
         ))}
-        <span className="ml-auto font-mono text-xs text-muted">{tailNumber}</span>
+        <span className="num ml-auto pr-2 font-semibold text-muted">{tailNumber}</span>
       </div>
 
-      <div data-testid="hangar-canvas" data-ready={ready} className="relative h-[520px]">
+      <div data-testid="hangar-canvas" data-ready={ready} className="relative h-[clamp(20rem,calc(100vh-31rem),40rem)]">
         <Canvas
           frameloop="demand"
           dpr={[1, 2]}
@@ -101,9 +102,9 @@ function Loading() {
   const { progress } = useProgress()
   return (
     <div data-testid="hangar-loading" className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-bg">
-      <span className="font-mono text-xs uppercase tracking-widest text-muted">Model yükleniyor… %{Math.round(progress)}</span>
-      <div className="h-1 w-56 bg-line">
-        <div className="h-full bg-accent" style={{ width: `${progress}%` }} />
+      <span className="num text-muted">Model yükleniyor… %{Math.round(progress)}</span>
+      <div className="h-1 w-56 bg-inset">
+        <div className="h-full bg-action" style={{ width: `${progress}%` }} />
       </div>
     </div>
   )
