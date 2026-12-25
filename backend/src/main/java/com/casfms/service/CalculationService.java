@@ -1,5 +1,6 @@
 package com.casfms.service;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -7,6 +8,8 @@ import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,10 +30,13 @@ import com.casfms.domain.Timestamps;
 import com.casfms.domain.Waypoint;
 import com.casfms.domain.WaypointType;
 import com.casfms.domain.WeatherSnapshot;
+import com.casfms.dto.CalculationHistoryResponse;
 import com.casfms.dto.CalculationResponse;
 import com.casfms.dto.CalculationSummaryResponse;
+import com.casfms.dto.PageResponse;
 import com.casfms.dto.RouteLegView;
 import com.casfms.exception.BusinessRuleException;
+import com.casfms.exception.InvalidFieldException;
 import com.casfms.exception.NotFoundException;
 import com.casfms.repository.FuelCalculationRepository;
 import com.casfms.repository.HardpointCompatibilityRepository;
@@ -58,6 +64,12 @@ import lombok.RequiredArgsConstructor;
 public class CalculationService {
 
     static final String PRECONDITION = "Hesap için uçak ve geçerli rota gerekli";
+    static final String INVALID_DATE_RANGE = "Bitiş tarihi başlangıç tarihinden önce olamaz";
+
+    /** Tarih filtresi verilmediğinde kullanılan, tüm kayıtları kapsayan sınırlar. */
+    private static final LocalDate MIN_DATE = LocalDate.of(1970, 1, 1);
+    private static final LocalDate MAX_DATE = LocalDate.of(9999, 12, 31);
+    private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "calculatedAt", "id");
 
     private static final Logger log = LoggerFactory.getLogger(CalculationService.class);
 
@@ -116,6 +128,21 @@ public class CalculationService {
         return calculationRepository.findByMissionIdOrderByCalculatedAtDescIdDesc(mission.getId()).stream()
             .map(CalculationSummaryResponse::from)
             .toList();
+    }
+
+    /** Planlamacının tüm görevlerindeki hesaplar, yeniden eskiye (REQ-CALC-14). from ve to dahil; null filtre uygulanmaz. */
+    @Transactional(readOnly = true)
+    public PageResponse<CalculationHistoryResponse> plannerHistory(String serviceNumber, Boolean feasible,
+                                                                   LocalDate from, LocalDate to, int page, int size) {
+        LocalDate first = from == null ? MIN_DATE : from;
+        LocalDate last = to == null ? MAX_DATE : to;
+        if (from != null && to != null && to.isBefore(from)) {
+            throw new InvalidFieldException("to", INVALID_DATE_RANGE);
+        }
+        return PageResponse.from(calculationRepository
+            .findPlannerHistory(serviceNumber, feasible, first.atStartOfDay(), last.plusDays(1).atStartOfDay(),
+                PageRequest.of(page, size, NEWEST_FIRST))
+            .map(CalculationHistoryResponse::from));
     }
 
     @Transactional(readOnly = true)

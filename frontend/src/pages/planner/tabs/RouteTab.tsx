@@ -491,7 +491,7 @@ export default function RouteTab({
           </fieldset>
         </div>
 
-        <div className="min-w-0 space-y-2 self-start xl:sticky xl:top-2">
+        <div className="min-w-0 space-y-2 self-start xl:sticky xl:top-17">
           <div className="flex min-h-13 flex-wrap items-center gap-2 rounded-panel border border-line bg-panel px-2 py-1.5">
             {MAP_MODES.map((m) => {
               const pressed = readOnly ? m.key === 'pan' : mode === m.key

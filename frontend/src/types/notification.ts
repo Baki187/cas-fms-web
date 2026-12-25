@@ -1,3 +1,5 @@
+import type { PageResponse } from './page'
+
 /** Bildirim (tüm roller). */
 export interface Notification {
   id: number
@@ -7,11 +9,4 @@ export interface Notification {
   createdAt: string
 }
 
-/** Sayfalı yanıt; page 0'dan başlar. */
-export interface NotificationPage {
-  items: Notification[]
-  page: number
-  size: number
-  totalElements: number
-  totalPages: number
-}
+export type NotificationPage = PageResponse<Notification>

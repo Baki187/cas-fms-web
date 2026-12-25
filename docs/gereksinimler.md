@@ -65,6 +65,7 @@ Birimler: ağırlık ve yakıt **lb**, mesafe **NM**, hız **knot**, süre **saa
 | REQ-CALC-10 [P] | **Joker yakıt** = bingo yakıt + 1000 lb. |
 | REQ-CALC-11 [P] | **Uygunluk kararı**: aşağıdaki kontrollerin hepsi geçerse UYGUN, biri bile kalırsa UYGUN DEĞİL. Sonuç, kalan her kontrolün gerekçesini listeler. <br>• YAKIT: gerekli yakıt ≤ iç yakıt kapasitesi <br>• AĞIRLIK: brüt ağırlık ≤ MTOW <br>• İSTASYON: her istasyondaki yük ≤ azami yük ve uyumlu <br>• ROTA: tehditlerden kaçan rota bulunabildi (REQ-ROUTE) <br>• RÜZGÂR: yer hızı > 0 |
 | REQ-CALC-12 [P] | Her hesap, girdileri ve sonuçlarıyla birlikte `FuelCalculation` olarak saklanır (geçmiş tutulur). |
+| REQ-CALC-14 [P] | Planlamacı, kendi görevlerine ait tüm hesapları tek listede görür; sonuca (UYGUN / UYGUN DEĞİL) ve tarih aralığına göre filtreler. <br>• Sayfa başına 20 kayıt, yeniden eskiye <br>• Tarih aralığının iki ucu da dahildir; bitiş başlangıçtan önceyse 400 |
 
 ## 5. Rota Optimizasyonu (ROUTE)
 
@@ -111,6 +112,7 @@ Durumlar: **DRAFT → PENDING_REVIEW → APPROVED** veya **REVISION_REQUESTED �
 | ID | Gereksinim | Kabul kriteri |
 |---|---|---|
 | REQ-KNEE-01 [S] | Pilot APPROVED görevi tek tuşla PDF (kneeboard) olarak indirir: rota noktaları, yükleme, yakıt değerleri (sefer, rezerv, bingo, joker), tehditler. | APPROVED olmayan görev için PDF üretilmez. PDF şifreleme kapsam dışı (ileri aşama). |
+| REQ-KNEE-02 [P] | Pilot, onayladığı tüm görevlerin uçuş kartlarını tek listede görür ve indirir. | Yalnızca kendisine atanmış APPROVED görevler; son onaylanan başta. Satırda uçak, onay zamanı ve son hesabın bingo/joker değerleri bulunur. |
 
 ## 10. Sistem Ayarları — SUPER_ADMIN (SYS)
 

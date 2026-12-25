@@ -25,8 +25,10 @@ Sekmeler (ör. görev çalışma alanındaki Genel / Yükleme / Rota / Hesap / G
 | 18 | Pilot Görev Ekranı | `/pilot/missions/{id}` | PILOT (kendisine atanmış görev) | `page-title` (görev adı) |
 | 19 | Profilim | `/profile` | Tüm roller | `page-title` ("Profilim") |
 | 20 | Bildirimler | `/notifications` | Tüm roller | `page-title` ("Bildirimler") |
+| 21 | Hesap geçmişi | `/planner/calculations` | PLANNER | `page-title` ("Hesap geçmişi") |
+| 22 | Uçuş kartlarım | `/pilot/kneeboards` | PILOT | `page-title` ("Uçuş kartlarım") |
 
-Toplam: **20 ekran**.
+Toplam: **22 ekran**.
 
 - Başlıklar büyük harfe **çevrilmez**; Selenium `getText()` metni tablodaki gibi döndürür ("Pano").
 - Yalnızca ilk sözcük büyük harfle başlar ("Uçak tipleri"). Durum ve nokta tipi adları istisnadır ("Revizyon İstendi", "Görev Noktası").

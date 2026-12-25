@@ -1,0 +1,97 @@
+# CAS-FMS — Proje Kuralları
+
+CAS-FMS, taktik görev planlama ve muharebe yarıçapı (yakıt) hesaplama yapan bir web prototipidir. Yazılım Doğrulama ve Geçerleme dersi için geliştirilir: asıl amaç unit, Mockito, integration, Selenium ve AI Agent testleriyle bir CI/CD pipeline'ı kurmak; ikincil amaç gösterilebilir bir prototip.
+
+**Ana kaynaklar:** `docs/ROADMAP.md` (stack, mimari, takvim) ve `docs/gereksinimler.md` (REQ numaraları, formüller). Bir karar verirken önce bunlara bak.
+
+## Stack
+- **Backend** (`backend/`): Java 21, Spring Boot 3, Maven Wrapper · Spring Web, Data JPA, Validation · Spring Security (session tabanlı, 4 rol, BCrypt, JWT yok) · PostgreSQL + Flyway · springdoc-openapi · OpenPDF · Lombok
+- **Frontend** (`frontend/`): React + TypeScript + Vite · React Three Fiber + drei · react-leaflet + OpenStreetMap · Tailwind CSS. Build çıktısı Spring Boot `static/` içine kopyalanır → tek adres `http://localhost:8080`
+- **Veritabanı:** yerelde `docker-compose.yml` ile PostgreSQL 16 (host portu 5433); CI'da GitHub Actions `services: postgres` (Testcontainers yok)
+- **AI Agent** (`agent/`): düz Java, `java.net.http.HttpClient` ile LLM REST çağrısı (Groq/Gemini, yerelde Ollama)
+- **CI/CD:** GitHub Actions; deploy Docker imajı → Render (DB: Neon)
+- **Test ayrımı:** `*Test.java` = unit (Surefire), `*IT.java` = integration (Failsafe), `*E2ETest.java` = Selenium (ayrı profil)
+
+## Tema (frontend)
+Askeri, sade, yüksek kontrastlı; gereksiz animasyon yok. Renkler `frontend/src/index.css` içindeki `@theme` bloğunda (Tailwind sınıfları: `bg-bg`, `bg-panel`, `border-line`, `text-fg`, `text-muted`, `text-ok`, `text-warn`, `text-danger`, `text-action`). Renk bir anlam taşır, süs için kullanılmaz; ayrıntı `docs/ui-plan.md`:
+- Zemin `#10161d`, panel `#18212b`, panel içi alan (`bg-inset`) `#222e3a`, ayırıcı çizgi `#33424f`
+- Yeşil `ok` `#4ade80` = geçerli / UYGUN · amber `warn` `#ffb224` = dikkat · kırmızı `danger` `#ff6b61` = hata / UYGUN DEĞİL / silme · camgöbeği `action` `#38d6f5` = tıklanabilir öğe · macenta `route` `#ff5cf4` = yalnızca hesaplanmış rota
+- Yazı tipi Barlow, başlık ve butonlarda Barlow Semi Condensed (`font-display`); sayılarda eşit genişlikli rakam (`num` sınıfı). En küçük yazı 13 px (`text-small`)
+- Metinler cümle düzeninde ("Uçak tipleri", "Harici yük ekle"); CSS ile büyük harfe çevirme yok. Bir görünümde tek birincil buton
+- Ortak parçalar `frontend/src/components/ui/` içinde (Button, Panel, Field, Notice, Tabs, Readout…); ikonlar `lucide-react`. Sayfalarda hex renk yazılmaz
+- **Sayı biçimi** (`frontend/src/utils/format.ts`): tablolarda birim sütun başlığındadır ("Ağırlık (lb)"), hücrede yalnızca sayı; tablo dışında birim değerin yanındadır. Ağırlık ve yakıt tr-TR binlik ayraçlı tam sayı + " lb" (`27.450 lb`); yakıt akışı `3.240 lb/saat`; mesafe 1 ondalık + " NM" (`108,9 NM`); hız tam sayı + " kt"; drag index tam sayı. Değer yoksa `—`.
+- Görev durumları: DRAFT "Taslak", PENDING_REVIEW "İncelemede", APPROVED "Onaylandı", REVISION_REQUESTED "Revizyon İstendi". Nokta tipleri: BASE "Üs", IP "Giriş Noktası", TARGET "Görev Noktası".
+
+## Komutlar (Windows / PowerShell)
+```powershell
+docker compose up -d                      # PostgreSQL (localhost:5433)
+
+cd frontend; npm install                  # ilk kurulum
+npm run build                             # çıktı → backend/src/main/resources/static (git'e girmez)
+npm run dev                               # http://localhost:5173, /api → 8080 proxy
+
+cd backend
+$env:JAVA_HOME = "C:\Program Files\Java\jdk-21"
+.\mvnw.cmd spring-boot:run                # http://localhost:8080
+.\mvnw.cmd test                           # yalnızca unit testler (*Test.java)
+.\mvnw.cmd verify                         # unit + integration (*IT.java), Postgres gerekir
+```
+
+IDE: IntelliJ IDEA Ultimate. Paylaşılan run configuration'lar `.run/` klasöründe (Maven tipi backend, npm tipi frontend, JDK SDK adı "21"). Yeni bir çalıştırma ihtiyacı olursa oraya ekle.
+
+## Demo kullanıcılar
+Flyway V3 ve V7 ile gelir (ayrıntı: `docs/seed-data.md`). Hepsinin parolası **`Test1234!`**.
+
+| Sicil no | Rol | Not |
+|---|---|---|
+| 900001 | SUPER_ADMIN | Süper Yönetici |
+| 100001 | ADMIN | Sistem Yöneticisi |
+| 200001 | PLANNER | Planlama Subayı Bir |
+| 200002 | PLANNER | Planlama Subayı İki |
+| 300001 | PILOT | Pilot Bir |
+| 300002 | PILOT | Pilot İki |
+| 300003 | PILOT | **Askıda** — giriş 403 "Hesap askıya alınmış" |
+
+## Mimari Kurallar
+1. Katmanlar: `controller → service → repository`. Controller'da iş mantığı yok.
+2. **Hesaplama motoru saf Java'dır** (`calc` paketi): Spring, JPA, veritabanı bağımlılığı yok. Girdi: basit kayıt (record) nesneleri, çıktı: sonuç nesnesi. → Unit testlerin ana hedefi.
+3. A\* rota algoritması da saf Java'dır (`route` paketi).
+4. Hava durumu `WeatherClient` arayüzü arkasındadır → testte Mockito ile taklit edilir.
+5. Entity'ler controller'dan dışarı verilmez; DTO kullanılır.
+6. Kod isimleri İngilizce, arayüz metinleri Türkçe.
+7. Arayüzdeki her test edilecek öğede `data-testid` bulunur (Selenium için). İsimlendirme (kebab-case; tam liste `docs/testid-listesi.md`):
+   - Sayfa başlığı `page-title` · menü öğesi `nav-{anahtar}`
+   - Form alanı `{kaynak}-form-{alan}` (ör. `munition-form-name`, `munition-form-weight-lb`) · alan hatası `{kaynak}-form-{alan}-error`
+   - Buton `{kaynak}-{eylem}-button` (ör. `munition-add-button`, `munition-save-button`, `munition-cancel-button`)
+   - Tablo `{kaynak}-table` · satır `{kaynak}-row-{id}` · satırdaki eylem `{kaynak}-{eylem}-{id}` (ör. `munition-delete-12`)
+   - Genel hata `error-banner` · başarı bildirimi `toast` · onay penceresi `confirm-dialog`, `confirm-yes`, `confirm-no`
+8. 3D sahne yalnızca görseldir; aynı bilgi her zaman yanındaki panelde metin olarak da bulunur.
+9. Testler gereksinim numarasını taşır: `@Tag("REQ-CALC-07")` ve `@DisplayName("REQ-CALC-07: Rezerv yakıt en az 800 lb")`.
+10. Kritik hesaplama testlerinin **beklenen değerlerini Baki belirler** (test oracle). Claude Code bu değerleri kendisi uydurmaz.
+
+## Hata formatı ve HTTP kodları
+Tüm `/api` hataları tek biçimdedir; `message` Türkçe ve kullanıcıya gösterilebilir olmalıdır. `fieldErrors` alan bazlı hata yoksa boş nesnedir.
+```json
+{"status": 409, "message": "Bu sicil numarası zaten kayıtlı", "fieldErrors": {}}
+```
+
+| Kod | Ne zaman | Kodda |
+|---|---|---|
+| 400 | Bean Validation hatası (`fieldErrors` dolu), okunamayan JSON, hatalı tipte değer | DTO anotasyonları; kuralı başka alana bağlıysa `InvalidFieldException` |
+| 401 | Oturum yok, hatalı sicil no / parola | güvenlik filtresi, `BadCredentialsException` |
+| 403 | Rol yetkisiz, CSRF hatalı, hesap askıda, hedef kullanıcı veya rol yetki dışında | güvenlik filtresi, `DisabledException`, `ForbiddenException` (`UserPermissionPolicy`) |
+| 404 | Kayıt veya adres yok (istek gövdesinde verilen olmayan id dahil) | `NotFoundException` |
+| 409 | Benzersizlik ihlali, bağlı kaydı olduğu için silinemiyor | `ConflictException` (`DataIntegrityViolationException` yalnızca yedek) |
+| 422 | İstek biçimce doğru ama iş kuralına aykırı | `BusinessRuleException` |
+| 503 | Bakım modu açık ve kullanıcı SUPER_ADMIN değil | `MaintenanceModeFilter`, girişte `MaintenanceException` |
+
+- Kontroller serviste yapılır; controller'da `try/catch` yazılmaz, `GlobalExceptionHandler` çevirir.
+- Beklenmeyen hata → 500 "Beklenmeyen bir hata oluştu"; stack trace yalnızca loglanır.
+- Başarılı yanıtlar: oluşturma 201, silme 204, diğerleri 200.
+
+## Çalışma Kuralları
+- **Asla `git commit` veya `git push` yapma.** Değişiklikleri Baki Source Control'den inceleyip commit'ler.
+- ROADMAP'te olmayan bir teknoloji, kütüphane veya araç eklemeden önce **sor**. Basitlik önceliklidir; derste işlenmeyen şeyler ek öğrenme yükü demektir.
+- `calc` ve `route` testlerinin beklenen değerlerini **uydurma**: ya sor ya da gereksinimdeki formülden açıkça türet ve hesabı test içinde yorum olarak göster.
+- Her görevin sonunda: neyi değiştirdiğini ve Baki'nin bunu nasıl doğrulayacağını adım adım yaz.
+- Geliştirme ortamı **Windows**. Komut örneklerini Windows'a göre ver (`mvnw.cmd`, PowerShell). JDK 21: `C:\Program Files\Java\jdk-21`.

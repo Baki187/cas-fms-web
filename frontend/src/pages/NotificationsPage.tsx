@@ -4,6 +4,7 @@ import NotificationRow from '../components/NotificationRow'
 import Page, { PageActions } from '../components/Page'
 import Button from '../components/ui/Button'
 import EmptyState from '../components/ui/EmptyState'
+import Pager from '../components/ui/Pager'
 import { selectClass } from '../components/ui/styles'
 import { useToast } from '../context/ToastContext'
 import { useApiData } from '../hooks/useApiData'
@@ -99,17 +100,7 @@ export default function NotificationsPage() {
       </ul>
 
       {data && (
-        <div className="mt-3 flex items-center justify-end gap-3">
-          <Button data-testid="notifications-prev" disabled={loading || page === 0} onClick={() => setPage(page - 1)}>
-            Önceki
-          </Button>
-          <span data-testid="notifications-page-info" className="num text-muted">
-            {data.page + 1} / {Math.max(1, data.totalPages)}
-          </span>
-          <Button data-testid="notifications-next" disabled={loading || page + 1 >= data.totalPages} onClick={() => setPage(page + 1)}>
-            Sonraki
-          </Button>
-        </div>
+        <Pager prefix="notifications" page={page} totalPages={data.totalPages} loading={loading} onChange={setPage} />
       )}
     </Page>
   )

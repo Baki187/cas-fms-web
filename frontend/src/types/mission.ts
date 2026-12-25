@@ -120,6 +120,25 @@ export interface CalculationSummary {
   fallbackUsed: boolean
 }
 
+/** Tüm görevleri kapsayan hesap geçmişinin satırı (REQ-CALC-14). */
+export interface CalculationHistoryItem {
+  id: number
+  missionId: number
+  missionName: string
+  calculatedAt: string
+  feasible: boolean
+  requiredFuelLb: number | null
+  routeLengthNm: number | null
+  fallbackUsed: boolean
+}
+
+/** Tarihler "YYYY-AA-GG" biçiminde, iki uç da dahil; boş metin: sınır yok. */
+export interface CalculationFilter {
+  result: 'all' | 'feasible' | 'infeasible'
+  from: string
+  to: string
+}
+
 export interface Review {
   id: number
   decision: ReviewDecision
@@ -133,6 +152,17 @@ export interface PilotMissionDetail {
   mission: MissionDetail
   latestCalculation: Calculation | null
   reviews: Review[]
+}
+
+/** Uçuş kartı listesi satırı (REQ-KNEE-02); yakıt eşikleri son hesaptandır. */
+export interface Kneeboard {
+  missionId: number
+  missionName: string
+  aircraftTailNumber: string | null
+  aircraftTypeName: string | null
+  approvedAt: string | null
+  bingoFuelLb: number | null
+  jokerFuelLb: number | null
 }
 
 export interface LoadoutPreview {

@@ -6,10 +6,12 @@ import { refreshAnnouncement } from '../../components/SystemAnnouncement'
 import Button from '../../components/ui/Button'
 import Loading from '../../components/ui/Loading'
 import Panel from '../../components/ui/Panel'
+import Switch from '../../components/ui/Switch'
 import { fieldClass, labelClass } from '../../components/ui/styles'
 import { errorMessageWithFields } from '../../api/client'
 import { useToast } from '../../context/ToastContext'
 import { useApiData } from '../../hooks/useApiData'
+import { refreshSystemStatus } from '../../hooks/useSystemStatus'
 import { MAX_ANNOUNCEMENT_LENGTH } from '../../types/system'
 import type { SettingKey, SystemSetting } from '../../types/system'
 import { formatDateTime } from '../../utils/format'
@@ -28,7 +30,8 @@ export default function SystemSettingsPage() {
       await settingsApi.update(key, value)
       setSaveError(null)
       showToast(message)
-      if (key !== 'maintenance_mode') refreshAnnouncement()
+      if (key === 'maintenance_mode') refreshSystemStatus()
+      else refreshAnnouncement()
       await reload()
     } catch (e) {
       setSaveError(errorMessageWithFields(e))
@@ -131,45 +134,6 @@ function AnnouncementText({ saved, busy, onSave }: { saved: string; busy: boolea
           Kaydet
         </Button>
       </div>
-    </div>
-  )
-}
-
-interface SwitchProps {
-  label: string
-  description: string
-  testId: string
-  checked: boolean
-  disabled: boolean
-  onToggle: (on: boolean) => void
-}
-
-/** Açık / kapalı anahtarı (`aria-checked`). */
-function Switch({ label, description, testId, checked, disabled, onToggle }: SwitchProps) {
-  return (
-    <div className="mt-4 flex items-center justify-between gap-6 border-t border-line pt-4 first:mt-0 first:border-t-0 first:pt-0">
-      <div>
-        <div className="font-medium">{label}</div>
-        <p className="text-small text-muted">{description}</p>
-      </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        aria-label={label}
-        data-testid={testId}
-        disabled={disabled}
-        onClick={() => onToggle(!checked)}
-        className="flex h-10 shrink-0 items-center gap-3 rounded-control px-2 font-display font-semibold enabled:hover:bg-inset disabled:cursor-not-allowed"
-      >
-        <span className={checked ? 'text-warn' : 'text-muted'}>{checked ? 'Açık' : 'Kapalı'}</span>
-        <span
-          aria-hidden
-          className={`flex h-6 w-11 items-center rounded-full border px-0.5 ${checked ? 'justify-end border-warn bg-warn' : 'border-control bg-bg'}`}
-        >
-          <span className={`size-4.5 rounded-full ${checked ? 'bg-bg' : 'bg-muted'}`} />
-        </span>
-      </button>
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useLocation, useParams } from 'react-router-dom'
+import { useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { errorMessage, errorMessageWithFields } from '../../api/client'
 import { catalogApi, plannerApi } from '../../api/missions'
 import ErrorBanner from '../../components/ErrorBanner'
@@ -7,8 +7,10 @@ import LoadingScreen from '../../components/LoadingScreen'
 import BackLink from '../../components/mission/BackLink'
 import MissionStatusBadge from '../../components/mission/MissionStatusBadge'
 import { PageTitle } from '../../components/Page'
+import UnsavedChangesGuard from '../../components/UnsavedChangesGuard'
 import Notice from '../../components/ui/Notice'
 import Tabs from '../../components/ui/Tabs'
+import { useBreadcrumb } from '../../context/BreadcrumbContext'
 import { useToast } from '../../context/ToastContext'
 import { EDITABLE_STATUSES } from '../../types/mission'
 import type { AircraftTypeDetail, Calculation, CalculationSummary, MissionDetail, Review } from '../../types/mission'
@@ -51,7 +53,9 @@ function MissionWorkspace({ missionId }: { missionId: number }) {
   const [reviews, setReviews] = useState<Review[] | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [tab, setTab] = useState<TabKey>('general')
+  // Açılış sekmesi adresten gelebilir (ör. Hesap geçmişi → ?tab=calc)
+  const [searchParams] = useSearchParams()
+  const [tab, setTab] = useState<TabKey>(() => TABS.find((t) => t.key === searchParams.get('tab'))?.key ?? 'general')
   const [dirty, setDirty] = useState<Record<TabKey, boolean>>({
     general: false,
     loadout: false,
@@ -59,6 +63,8 @@ function MissionWorkspace({ missionId }: { missionId: number }) {
     calc: false,
     submit: false,
   })
+
+  useBreadcrumb(mission?.name, mission ? TABS.find((t) => t.key === tab)?.label : undefined)
 
   const loadHistory = useCallback(async () => {
     const list = await plannerApi.calculations(missionId)
@@ -156,6 +162,7 @@ function MissionWorkspace({ missionId }: { missionId: number }) {
 
   return (
     <section>
+      <UnsavedChangesGuard when={hasUnsaved} />
       <BackLink to="/planner/missions" testId="mission-back" />
       <div className="mt-1 mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
         <PageTitle>{mission.name}</PageTitle>

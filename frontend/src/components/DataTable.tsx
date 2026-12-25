@@ -67,7 +67,7 @@ export default function DataTable<T extends { id: number }>({
         <tbody>
           {showLoading && (
             <tr>
-              <td data-testid={`${resource}-loading`} colSpan={colSpan} className="h-11 px-3 text-muted">
+              <td data-testid={`${resource}-loading`} colSpan={colSpan} className="row-cell px-3 text-muted">
                 Yükleniyor…
               </td>
             </tr>
@@ -75,7 +75,7 @@ export default function DataTable<T extends { id: number }>({
           {showLoading &&
             SKELETON_ROWS.map((n) => (
               <tr key={`skeleton-${n}`} aria-hidden className="border-t border-line">
-                <td colSpan={colSpan} className="h-11 px-3">
+                <td colSpan={colSpan} className="row-cell px-3">
                   <div className="h-4 rounded-panel bg-inset/60" />
                 </td>
               </tr>
@@ -109,13 +109,13 @@ export default function DataTable<T extends { id: number }>({
                 }`}
               >
                 {columns.map((col) => (
-                  <td key={col.header} className={`h-11 px-3 py-1 ${col.numeric ? 'num text-right whitespace-nowrap' : ''} ${col.className ?? ''}`}>
+                  <td key={col.header} className={`row-cell px-3 ${col.numeric ? 'num text-right whitespace-nowrap' : ''} ${col.className ?? ''}`}>
                     {col.render(row)}
                   </td>
                 ))}
                 {actions && (
                   // Eylem butonlarına tıklamak satırı seçmesin
-                  <td className="h-11 px-3 py-1" onClick={(e) => e.stopPropagation()}>
+                  <td className="row-cell px-3" onClick={(e) => e.stopPropagation()}>
                     <div className="flex justify-end gap-2">{actions(row)}</div>
                   </td>
                 )}

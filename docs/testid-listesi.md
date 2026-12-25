@@ -37,14 +37,24 @@ listeleme / silme / satır eylemi hataları sayfa başlığının altındaki `er
 | `login-service-number-error`, `login-password-error`, `login-error` | Giriş hataları |
 | `server-status` | Sunucu durumu (`data-status`: checking / online / offline) |
 | `current-user`, `current-role`, `logout-button` | Üst çubuk |
-| `nav-profile` | Üst çubuktaki kullanıcı adı → Profilim (`/profile`) |
-| `side-nav` | Sol menü |
+| `topbar-breadcrumb` | Sayfa konumu, ör. "Görevlerim / Suriye / Yükleme" |
+| `topbar-weather` | LTAT rüzgâr ve sıcaklık özeti; servis kapalıysa "Hava durumu yok". İlk durum cevabı gelene kadar bulunmaz |
+| `user-menu` | Kullanıcı adı ve rolü; tıklayınca `user-menu-list` açılır |
+| `user-menu-profile`, `user-menu-ui` | Kullanıcı menüsü (açıkken): Profilim / Arayüz ayarları |
+| `side-nav` | Sol menü. Daraltılmışken öğelerin metni yoktur, adı `aria-label` ve `title`'dadır |
+| `sidebar-user-card` | Menü altındaki kullanıcı kartı |
+| `sidebar-system-status` | Sistem durumu göstergeleri (60 sn'de bir yenilenir) |
+| `sidebar-status-server`, `sidebar-status-weather`, `sidebar-status-maintenance` | Tek tek göstergeler (`data-tone`: ok / warn / danger / unknown). Sunucuya ulaşılamazsa yalnızca ilki bulunur |
+| `sidebar-collapse` | Menüyü daralt / genişlet (`aria-expanded`) |
+| `nav-notifications`, `nav-profile` | Tüm rollerde: Bildirimler, Profilim |
 | `nav-dashboard` | Pano: tüm rollerde menünün ilk öğesi, kendi rolünün panosunu açar |
 | `nav-users`, `nav-audit-logs`, `nav-munitions`, `nav-aircraft-types`, `nav-fleet`, `nav-zone-types` | ADMIN menüsü (SUPER_ADMIN'de de var) |
 | `nav-super-admins`, `nav-super-settings` | Yalnızca SUPER_ADMIN menüsü |
 | `system-announcement` | Duyuru bandı (üst çubuğun altında, duyuru aktifken; 60 sn'de bir yenilenir) |
 | `nav-missions` | PLANNER menüsü: Görevlerim (`/planner/missions`) |
+| `nav-calc-history` | PLANNER menüsü: Hesap geçmişi (`/planner/calculations`) |
 | `nav-pilot-missions` | PILOT menüsü: Görevlerim (`/pilot/missions`) |
+| `nav-kneeboards` | PILOT menüsü: Uçuş kartlarım (`/pilot/kneeboards`) |
 | `unauthorized-home` | Yetkisiz erişim sayfası butonu |
 
 Aktif menü öğesinde `aria-current="page"` bulunur (react-router `NavLink`).
@@ -80,9 +90,13 @@ Zildeki öğelerle karışmasın diye önek çoğuldur: `notifications-`.
 
 | testid | Öğe |
 |---|---|
+| `profile-tab-account`, `profile-tab-ui` | Sekmeler: Hesap bilgileri (varsayılan) / Arayüz ayarları (`/profile?tab=ui`) |
 | `profile-service-number`, `profile-full-name`, `profile-rank`, `profile-role` | Salt-okunur bilgiler |
 | `profile-current-password`, `profile-new-password`, `profile-new-password-confirm` | Parola alanları (+ `-error`) |
 | `profile-password-submit` | Parolayı değiştir; başarıda `toast` "Parola değiştirildi" ve alanlar boşalır |
+| `profile-setting-sidebar-collapsed` | Menü açılışta daraltılmış anahtarı (`aria-checked`); sayfa yenilenince uygulanır |
+| `profile-setting-table-density` | Tablo yoğunluğu: `comfortable` (Rahat) / `compact` (Sıkı); hemen uygulanır |
+| `profile-setting-error` | Tarayıcı ayarı saklayamadı |
 
 ## Panolar
 
@@ -247,6 +261,9 @@ Uçak (kaynak: `aircraft`): `aircraft-table`, `aircraft-row-{id}`, `aircraft-edi
 
 ## /planner/missions/{id} — Görev çalışma alanı
 
+`?tab=calc` (veya diğer sekme anahtarları) ilgili sekmeyi açar.
+Kaydedilmemiş değişiklik varken sayfadan ayrılma (menü, bildirim, geri, çıkış) `confirm-dialog` açar: `confirm-yes` çıkar, `confirm-no` sayfada kalır.
+
 Üst kısım:
 
 | testid | Öğe |
@@ -358,6 +375,21 @@ Gönder sekmesi:
 | `submit-button` | Pilota gönder (5 koşul da ✓ ise aktif) |
 | `review-table`, `review-row-{id}`, `review-empty` | İnceleme geçmişi |
 
+## /planner/calculations — Hesap geçmişi (kaynak: `calc-history`)
+
+Hesap sekmesindeki geçmiş tablosuyla aynı öneki kullanır; iki tablo farklı sayfalardadır.
+
+| testid | Öğe |
+|---|---|
+| `calc-history-table`, `calc-history-row-{id}` | Tablo (en yeni üstte, sayfa başına 20); satır görevin Hesap sekmesini açar |
+| `calc-history-result-{id}` | Karar rozeti: UYGUN / UYGUN DEĞİL |
+| `calc-history-fallback-{id}` | "Standart atmosfer" uyarısı (yalnızca hava durumu alınamamışsa) |
+| `calc-history-filter-result` | Açılır liste; değerler `all`, `feasible`, `infeasible` |
+| `calc-history-filter-from`, `calc-history-filter-to` | Tarih aralığı (iki uç dahil); ters aralıkta `calc-history-filter-to-error` |
+| `calc-history-prev`, `calc-history-next`, `calc-history-page-info` | Sayfalama |
+| `calc-history-total` | "Toplam 25" (filtreye uyan kayıtlar) |
+| `calc-history-empty` | "Henüz hesap yapılmadı."; filtre varken "Filtreye uyan hesap yok." |
+
 ## /pilot/missions — Pilot görev listesi
 
 | testid | Öğe |
@@ -391,3 +423,11 @@ Gönder sekmesi:
 | `review-note`, `review-note-counter` | Gerekçe + sayaç ("x / en az 10"; boşluklar sayılmaz) |
 | `review-submit`, `review-cancel` | Gönder (10 karakterin altında pasif) / Vazgeç |
 | `kneeboard-download` | Uçuş kartını indir (PDF) (yalnızca Onaylandı) |
+
+## /pilot/kneeboards — Uçuş kartlarım (kaynak: `kneeboard`)
+
+| testid | Öğe |
+|---|---|
+| `kneeboard-table`, `kneeboard-row-{görevId}` | Onaylanan görevler, son onaylanan üstte |
+| `kneeboard-download-{görevId}` | PDF indir |
+| `kneeboard-empty` | "Henüz onaylanmış göreviniz yok." |

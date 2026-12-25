@@ -25,6 +25,7 @@ import Notice from '../../components/ui/Notice'
 import Panel from '../../components/ui/Panel'
 import Readout from '../../components/ui/Readout'
 import { fieldClass, labelClass, linkButtonClass } from '../../components/ui/styles'
+import { useBreadcrumb } from '../../context/BreadcrumbContext'
 import { useToast } from '../../context/ToastContext'
 import { WAYPOINT_TYPE_LABELS } from '../../types/mission'
 import type { AircraftTypeDetail, LoadoutItem, PilotMissionDetail, ThreatSiteItem, WaypointItem } from '../../types/mission'
@@ -69,6 +70,7 @@ export default function PilotMissionDetailPage() {
 function PilotMissionDetail({ missionId }: { missionId: number }) {
   const showToast = useToast()
   const [detail, setDetail] = useState<PilotMissionDetail | null>(null)
+  useBreadcrumb(detail?.mission.name)
   const [typeDetail, setTypeDetail] = useState<AircraftTypeDetail | null>(null)
   const [showHangar, setShowHangar] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
