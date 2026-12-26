@@ -33,10 +33,14 @@ class KneeboardPdfGeneratorTest {
     private final KneeboardPdfGenerator generator = new KneeboardPdfGenerator();
 
     private static MissionDetailResponse mission(List<ThreatSiteItem> threats) {
+        return mission("Şafak Görevi", new AircraftRef(1L, "91-0011", 1L, "F-16C Blok 50"),
+            new PilotRef(2L, "Yzb.", "Pilot Bir"), threats);
+    }
+
+    private static MissionDetailResponse mission(String name, AircraftRef aircraft, PilotRef pilot,
+                                                 List<ThreatSiteItem> threats) {
         LocalDateTime t = LocalDateTime.of(2026, 12, 1, 10, 0);
-        return new MissionDetailResponse(7L, "Şafak Görevi", null, 15, "Planlamacı Bir",
-            new AircraftRef(1L, "91-0011", 1L, "F-16C Blok 50"),
-            new PilotRef(2L, "Yzb.", "Pilot Bir"),
+        return new MissionDetailResponse(7L, name, null, 15, "Planlamacı Bir", aircraft, pilot,
             List.of(new LoadoutItem(3L, 3, 1000, 4L, "Mk-82", 500, 6)),
             List.of(new WaypointItem(1, WaypointType.BASE, 38.4353, 38.0909),
                     new WaypointItem(2, WaypointType.IP, 38.2, 38.8),
@@ -108,5 +112,31 @@ class KneeboardPdfGeneratorTest {
     void noFallbackNote() throws IOException {
         String text = text(generator.generate(mission(List.of()), calculation(false), null));
         assertThat(text).doesNotContain("Standart atmosfer kullanıldı");
+    }
+
+    @Test
+    @DisplayName("REQ-KNEE-01: Uçak kaydında kuyruk no ve tip adı boşsa kartta 'null' değil '—' yazar")
+    void emptyAircraftFieldsArePrintedAsDash() throws IOException {
+        MissionDetailResponse mission = mission("Şafak Görevi", new AircraftRef(1L, null, 1L, null),
+            new PilotRef(2L, "Yzb.", "Pilot Bir"), List.of());
+
+        String text = text(generator.generate(mission, calculation(false), LocalDateTime.of(2026, 12, 2, 9, 30)));
+
+        // kuyruk no "—", ayırıcı " — ", tip adı "—"
+        assertThat(text).doesNotContain("null").contains("— — —");
+    }
+
+    @Test
+    @DisplayName("REQ-KNEE-01: Pilotun rütbesi ve adı ile görev adı boşsa kartta ve PDF başlığında 'null' yazmaz")
+    void emptyPilotAndMissionNameArePrintedAsDash() throws IOException {
+        MissionDetailResponse mission = mission(null, new AircraftRef(1L, "91-0011", 1L, "F-16C Blok 50"),
+            new PilotRef(2L, null, null), List.of());
+
+        byte[] pdf = generator.generate(mission, calculation(false), LocalDateTime.of(2026, 12, 2, 9, 30));
+
+        assertThat(text(pdf)).doesNotContain("null").contains("— —");
+        PdfReader reader = new PdfReader(pdf);
+        assertThat(reader.getInfo().get("Title")).isEqualTo("CAS-FMS Uçuş Kartı — —");
+        reader.close();
     }
 }

@@ -73,7 +73,7 @@ public class KneeboardPdfGenerator {
         Document document = new Document(PageSize.A4, 36, 36, 36, 36);
         try {
             PdfWriter.getInstance(document, out);
-            document.addTitle("CAS-FMS Uçuş Kartı — " + mission.name());
+            document.addTitle("CAS-FMS Uçuş Kartı — " + orNone(mission.name()));
             document.open();
 
             document.add(paragraph("CAS-FMS UÇUŞ KARTI", title, 0, 8));
@@ -114,8 +114,9 @@ public class KneeboardPdfGenerator {
         PdfPTable t = keyValueTable();
         row(t, "Görev", m.name());
         row(t, "Uçak", m.aircraft() == null ? NONE
-            : m.aircraft().tailNumber() + " — " + m.aircraft().aircraftTypeName());
-        row(t, "Pilot", m.pilot() == null ? NONE : m.pilot().rank() + " " + m.pilot().fullName());
+            : orNone(m.aircraft().tailNumber()) + " — " + orNone(m.aircraft().aircraftTypeName()));
+        row(t, "Pilot", m.pilot() == null ? NONE
+            : orNone(m.pilot().rank()) + " " + orNone(m.pilot().fullName()));
         row(t, "Onay zamanı", approvedAt == null ? NONE : approvedAt.format(DATE_TIME));
         return t;
     }
@@ -233,8 +234,13 @@ public class KneeboardPdfGenerator {
         return t;
     }
 
+    /** Boş metin "—" olur. Metin "+" ile birleştirilecekse önce buradan geçmeli; yoksa kartta "null" yazar. */
+    private static String orNone(String text) {
+        return text == null ? NONE : text;
+    }
+
     private static PdfPCell cell(String text, Font font) {
-        PdfPCell c = new PdfPCell(new Phrase(text == null ? NONE : text, font));
+        PdfPCell c = new PdfPCell(new Phrase(orNone(text), font));
         c.setPadding(4);
         return c;
     }

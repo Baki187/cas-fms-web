@@ -10,7 +10,7 @@
 | Toplam REQ (kapsam içi) | 62 |
 | Testli REQ | 62 |
 | Testsiz REQ | 0 |
-| Unit test | 162 |
+| Unit test | 164 |
 | Integration test | 108 |
 | E2E test | 39 |
 | REQ etiketi taşımayan test | 34 |
@@ -81,7 +81,7 @@ Yok.
 | REQ-VIS-01 | 3D Hangar: seçili uçak tipinin 3D modeli gösterilir; kullanıcı fareyle döndürür ve yakınlaştırır. | 1 | MissionWorkspaceE2ETest |
 | REQ-VIS-02 | Yüklenen mühimmatlar 3D modelde ilgili istasyonun (x, y, z) konumunda görünür. | 1 | MissionWorkspaceE2ETest |
 | REQ-VIS-03 | Arayüz koyu temalıdır, kritik değerler yüksek kontrastlı (siyah üzerine yeşil) gösterilir; UYGUN DEĞİL durumu… | 1 | MissionWorkspaceE2ETest |
-| REQ-KNEE-01 | Pilot APPROVED görevi tek tuşla PDF (kneeboard) olarak indirir: rota noktaları, yükleme, yakıt değerleri (sefer,… | 5 | KneeboardPdfGeneratorTest, MissionFlowApiIT |
+| REQ-KNEE-01 | Pilot APPROVED görevi tek tuşla PDF (kneeboard) olarak indirir: rota noktaları, yükleme, yakıt değerleri (sefer,… | 7 | KneeboardPdfGeneratorTest, MissionFlowApiIT |
 | REQ-KNEE-02 | Pilot, onayladığı tüm görevlerin uçuş kartlarını tek listede görür ve indirir. | 2 | KneeboardListIT, MissionFlowE2ETest |
 | REQ-SYS-01 | SUPER_ADMIN sistem duyurusu yayınlar; duyuru aktifken giriş yapmış tüm kullanıcıların ekranının üstünde görünür. | 5 | SeedDataIT, SuperAdminIT, SystemSettingServiceTest, SystemSettingsE2ETest |
 | REQ-SYS-02 | SUPER_ADMIN bakım modunu açıp kapatır. Bakım modu açıkken SUPER_ADMIN dışındaki kullanıcılar giriş yapamaz ve API… | 12 | SeedDataIT, SessionTerminationIT, SuperAdminIT, SystemSettingCacheTest, SystemSettingServiceTest, SystemSettingsE2ETest |
