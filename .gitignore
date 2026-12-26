@@ -32,3 +32,7 @@ dist/
 # Vite build çıktısı (npm run build üretir)
 backend/src/main/resources/static/
 assets-raw/
+
+# AI Agent: derleme çıktısı ve deneme istemleri (raporlar, history.md ve rejected/ repoya girer)
+agent/target/
+agent/reports/dry-run/

@@ -1,0 +1,470 @@
+{
+  "date" : "2026-12-26 19:43",
+  "model" : "gemini-3.5-flash-lite",
+  "targetCount" : 3,
+  "addedTestClasses" : 2,
+  "addedTests" : 7,
+  "separatedTests" : 0,
+  "possibleBugs" : 0,
+  "verifyPassed" : true,
+  "untestedRequirements" : 0,
+  "coverageBefore" : {
+    "missedLines" : 34,
+    "coveredLines" : 1487,
+    "linePercent" : 97.76,
+    "missedBranches" : 43,
+    "coveredBranches" : 431,
+    "branchPercent" : 90.93
+  },
+  "coverageAfter" : {
+    "missedLines" : 33,
+    "coveredLines" : 1488,
+    "linePercent" : 97.83,
+    "missedBranches" : 36,
+    "coveredBranches" : 438,
+    "branchPercent" : 92.41
+  },
+  "targets" : [ {
+    "className" : "com.casfms.service.KneeboardPdfGenerator",
+    "outcome" : "ADDED",
+    "outcomeLabel" : "eklendi",
+    "reason" : "",
+    "testFile" : "backend/src/test/java/com/casfms/aigen/service/KneeboardPdfGeneratorAiGenTest.java",
+    "rejectedFile" : null,
+    "testCount" : 3,
+    "separatedMethods" : [ ],
+    "uncoveredLines" : [ 63, 66, 67, 96, 97 ],
+    "branchGaps" : [ {
+      "line" : 62,
+      "missed" : 1,
+      "total" : 2
+    }, {
+      "line" : 116,
+      "missed" : 1,
+      "total" : 2
+    }, {
+      "line" : 118,
+      "missed" : 1,
+      "total" : 2
+    }, {
+      "line" : 132,
+      "missed" : 1,
+      "total" : 4
+    }, {
+      "line" : 237,
+      "missed" : 1,
+      "total" : 2
+    }, {
+      "line" : 244,
+      "missed" : 1,
+      "total" : 2
+    } ],
+    "coverageBefore" : {
+      "missedLines" : 5,
+      "coveredLines" : 113,
+      "linePercent" : 95.76,
+      "missedBranches" : 6,
+      "coveredBranches" : 29,
+      "branchPercent" : 82.86
+    },
+    "coverageAfter" : {
+      "missedLines" : 5,
+      "coveredLines" : 113,
+      "linePercent" : 95.76,
+      "missedBranches" : 2,
+      "coveredBranches" : 33,
+      "branchPercent" : 94.29
+    },
+    "notes" : [ "Önceki bir denemede assert başarısız oldu. Model beklenen değeri koda uydurmuş olabilir; deneme ayrıntısına bakın." ],
+    "attempts" : [ {
+      "number" : 1,
+      "result" : "assert başarısız",
+      "details" : "Test: decimalAndCellHandleNullValues\njava.lang.AssertionError: \n\nExpecting actual:\n  \"CAS-FMS UÇUŞ KARTI\n \n \n ROTA\n \n \n YÜKLEME\n \n "
+    }, {
+      "number" : 2,
+      "result" : "geçti",
+      "details" : ""
+    } ],
+    "requests" : [ {
+      "number" : 1,
+      "redactedValues" : 0,
+      "sent" : [ {
+        "name" : "backend/src/main/java/com/casfms/service/KneeboardPdfGenerator.java",
+        "bytes" : 9913,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/domain/WaypointType.java (yalnızca imza)",
+        "bytes" : 85,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/dto/CalculationResponse.java (yalnızca imza)",
+        "bytes" : 829,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/dto/MissionDetailResponse.java (yalnızca imza)",
+        "bytes" : 1011,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/dto/RouteLegView.java (yalnızca imza)",
+        "bytes" : 175,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/test/java/com/casfms/service/KneeboardPdfGeneratorTest.java",
+        "bytes" : 5453,
+        "redacted" : 0
+      } ]
+    }, {
+      "number" : 2,
+      "redactedValues" : 0,
+      "sent" : [ {
+        "name" : "backend/src/main/java/com/casfms/service/KneeboardPdfGenerator.java",
+        "bytes" : 9913,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/domain/WaypointType.java (yalnızca imza)",
+        "bytes" : 85,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/dto/CalculationResponse.java (yalnızca imza)",
+        "bytes" : 829,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/dto/MissionDetailResponse.java (yalnızca imza)",
+        "bytes" : 1011,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/dto/RouteLegView.java (yalnızca imza)",
+        "bytes" : 175,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/test/java/com/casfms/service/KneeboardPdfGeneratorTest.java",
+        "bytes" : 5453,
+        "redacted" : 0
+      }, {
+        "name" : "(modelin 1. yanıtı)",
+        "bytes" : 4814,
+        "redacted" : 0
+      }, {
+        "name" : "(1. denemenin hata çıktısı, kısaltılmış)",
+        "bytes" : 605,
+        "redacted" : 0
+      } ]
+    } ]
+  }, {
+    "className" : "com.casfms.service.UserAdminService",
+    "outcome" : "ADDED",
+    "outcomeLabel" : "eklendi",
+    "reason" : "",
+    "testFile" : "backend/src/test/java/com/casfms/aigen/service/UserAdminServiceAiGenTest.java",
+    "rejectedFile" : null,
+    "testCount" : 4,
+    "separatedMethods" : [ ],
+    "uncoveredLines" : [ 72 ],
+    "branchGaps" : [ {
+      "line" : 71,
+      "missed" : 1,
+      "total" : 2
+    }, {
+      "line" : 90,
+      "missed" : 1,
+      "total" : 2
+    }, {
+      "line" : 107,
+      "missed" : 1,
+      "total" : 2
+    }, {
+      "line" : 144,
+      "missed" : 1,
+      "total" : 4
+    } ],
+    "coverageBefore" : {
+      "missedLines" : 1,
+      "coveredLines" : 65,
+      "linePercent" : 98.48,
+      "missedBranches" : 4,
+      "coveredBranches" : 28,
+      "branchPercent" : 87.5
+    },
+    "coverageAfter" : {
+      "missedLines" : 0,
+      "coveredLines" : 66,
+      "linePercent" : 100.0,
+      "missedBranches" : 1,
+      "coveredBranches" : 31,
+      "branchPercent" : 96.88
+    },
+    "notes" : [ ],
+    "attempts" : [ {
+      "number" : 1,
+      "result" : "test hata verdi",
+      "details" : "Test: changeRoleSameRoleDoesNothing\ncom.casfms.exception.ForbiddenException: Bu kullanıcı üzerinde yetkiniz yok\n\tat com.casfms.service.UserPermissionPolicy.checkCanManage(UserPermissionPolicy.java:23)\n\tat com.casfms.service.UserPermissionPolicy.checkCanManage(UserPermissionPolicy.java:22)\n\tat com.casfms.service.UserAdminService.changeRole(UserAdminService.java:87)\n\tat com.casfms.aigen.service.UserAdminServiceAiGenTest.changeRoleSameRoleDoesNothing(UserAdminServiceAiGenTest.java:74)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat java.base/java.util.ArrayList.forEach(ArrayList.java:1596)\n\tat java.base/java.util.ArrayList.forEach(ArrayList.java:1596)\n\nTest: inactiveSuperAdminCanBeSuspendedWithoutCheckingLastOne\ncom.casfms.exception.ForbiddenException: Bu kullanıcı üzerinde yetkiniz yok\n\tat com.casfms.service.UserPermissionPolicy.checkCanManage(UserPermissionPolicy.java:23)\n\tat com.casfms.service.UserPermissionPolicy.checkCanManage(UserPermissionPolicy.java:22)\n\tat com.casfms.service.UserAdminService.changeStatus(UserAdminService.java:106)\n\tat com.casfms.aigen.service.UserAdminServiceAiGenTest.inactiveSuperAdminCanBeSuspendedWithoutCheckingLastOne(UserAdminServiceAiGenTest.java:104)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat java.base/java.util.ArrayList.forEach(ArrayList.java:1596)\n\tat java.base/java.util.ArrayList.forEach(ArrayList.java:1596)"
+    }, {
+      "number" : 2,
+      "result" : "geçti",
+      "details" : ""
+    } ],
+    "requests" : [ {
+      "number" : 1,
+      "redactedValues" : 4,
+      "sent" : [ {
+        "name" : "backend/src/main/java/com/casfms/service/UserAdminService.java",
+        "bytes" : 7885,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/domain/AuditLog.java (yalnızca imza)",
+        "bytes" : 318,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/domain/Role.java (yalnızca imza)",
+        "bytes" : 87,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/domain/User.java (yalnızca imza)",
+        "bytes" : 276,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/dto/AdminUserResponse.java (yalnızca imza)",
+        "bytes" : 213,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/dto/AuditLogResponse.java (yalnızca imza)",
+        "bytes" : 346,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/dto/UserCreateRequest.java (yalnızca imza)",
+        "bytes" : 152,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/exception/BusinessRuleException.java (yalnızca imza)",
+        "bytes" : 160,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/exception/ConflictException.java (yalnızca imza)",
+        "bytes" : 148,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/exception/NotFoundException.java (yalnızca imza)",
+        "bytes" : 148,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/repository/AuditLogRepository.java (yalnızca imza)",
+        "bytes" : 431,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/repository/UserRepository.java (yalnızca imza)",
+        "bytes" : 547,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/test/java/com/casfms/service/UserAdminServiceTest.java",
+        "bytes" : 7724,
+        "redacted" : 4
+      } ]
+    }, {
+      "number" : 2,
+      "redactedValues" : 4,
+      "sent" : [ {
+        "name" : "backend/src/main/java/com/casfms/service/UserAdminService.java",
+        "bytes" : 7885,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/domain/AuditLog.java (yalnızca imza)",
+        "bytes" : 318,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/domain/Role.java (yalnızca imza)",
+        "bytes" : 87,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/domain/User.java (yalnızca imza)",
+        "bytes" : 276,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/dto/AdminUserResponse.java (yalnızca imza)",
+        "bytes" : 213,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/dto/AuditLogResponse.java (yalnızca imza)",
+        "bytes" : 346,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/dto/UserCreateRequest.java (yalnızca imza)",
+        "bytes" : 152,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/exception/BusinessRuleException.java (yalnızca imza)",
+        "bytes" : 160,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/exception/ConflictException.java (yalnızca imza)",
+        "bytes" : 148,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/exception/NotFoundException.java (yalnızca imza)",
+        "bytes" : 148,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/repository/AuditLogRepository.java (yalnızca imza)",
+        "bytes" : 431,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/repository/UserRepository.java (yalnızca imza)",
+        "bytes" : 547,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/test/java/com/casfms/service/UserAdminServiceTest.java",
+        "bytes" : 7724,
+        "redacted" : 4
+      }, {
+        "name" : "(modelin 1. yanıtı)",
+        "bytes" : 4350,
+        "redacted" : 0
+      }, {
+        "name" : "(1. denemenin hata çıktısı, kısaltılmış)",
+        "bytes" : 1883,
+        "redacted" : 0
+      } ]
+    } ]
+  }, {
+    "className" : "com.casfms.weather.HttpWeatherClient",
+    "outcome" : "SECURITY_REJECTED",
+    "outcomeLabel" : "güvenlik nedeniyle reddedildi",
+    "reason" : "reflection",
+    "testFile" : null,
+    "rejectedFile" : "agent/reports/rejected/HttpWeatherClientAiGenTest-20261226-194341.java",
+    "testCount" : 0,
+    "separatedMethods" : [ ],
+    "uncoveredLines" : [ ],
+    "branchGaps" : [ {
+      "line" : 54,
+      "missed" : 2,
+      "total" : 6
+    }, {
+      "line" : 55,
+      "missed" : 1,
+      "total" : 4
+    }, {
+      "line" : 61,
+      "missed" : 1,
+      "total" : 4
+    } ],
+    "coverageBefore" : {
+      "missedLines" : 0,
+      "coveredLines" : 25,
+      "linePercent" : 100.0,
+      "missedBranches" : 4,
+      "coveredBranches" : 12,
+      "branchPercent" : 75.0
+    },
+    "coverageAfter" : {
+      "missedLines" : 0,
+      "coveredLines" : 25,
+      "linePercent" : 100.0,
+      "missedBranches" : 4,
+      "coveredBranches" : 12,
+      "branchPercent" : 75.0
+    },
+    "notes" : [ ],
+    "attempts" : [ {
+      "number" : 1,
+      "result" : "derleme hatası",
+      "details" : "[ERROR] COMPILATION ERROR : \n[ERROR] /.../backend/src/test/java/com/casfms/aigen/weather/HttpWeatherClientAiGenTest.java:[10,44] com.casfms.weather.HttpWeatherClient.RawWeather is not public in com.casfms.weather.HttpWeatherClient; cannot be accessed from outside package\n[ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.14.1:testCompile (default-testCompile) on project cas-fms-backend: Compilation failure\n[ERROR] \n[ERROR] For more information about the errors and possible solutions, please read the following articles:"
+    }, {
+      "number" : 2,
+      "result" : "derleme hatası",
+      "details" : "[ERROR] COMPILATION ERROR : \n[ERROR] /.../backend/src/test/java/com/casfms/aigen/weather/HttpWeatherClientAiGenTest.java:[18,51] validate(com.casfms.weather.HttpWeatherClient.RawWeather) is not public in com.casfms.weather.HttpWeatherClient; cannot be accessed from outside package\n[ERROR] /.../backend/src/test/java/com/casfms/aigen/weather/HttpWeatherClientAiGenTest.java:[27,57] com.casfms.weather.HttpWeatherClient.RawWeather is not public in com.casfms.weather.HttpWeatherClient; cannot be accessed from outside package\n[ERROR] /.../backend/src/test/java/com/casfms/aigen/weather/HttpWeatherClientAiGenTest.java:[36,57] com.casfms.weather.HttpWeatherClient.RawWeather is not public in com.casfms.weather.HttpWeatherClient; cannot be accessed from outside package\n[ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.14.1:testCompile (default-testCompile) on project cas-fms-backend: Compilation failure: Compilation failure: \n[ERROR] \n[ERROR] For more information about the errors and possible solutions, please read the following articles:"
+    }, {
+      "number" : 3,
+      "result" : "güvenlik nedeniyle reddedildi",
+      "details" : "reflection"
+    } ],
+    "requests" : [ {
+      "number" : 1,
+      "redactedValues" : 0,
+      "sent" : [ {
+        "name" : "backend/src/main/java/com/casfms/weather/HttpWeatherClient.java",
+        "bytes" : 3104,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/weather/WeatherData.java (yalnızca imza)",
+        "bytes" : 207,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/weather/WeatherUnavailableException.java (yalnızca imza)",
+        "bytes" : 249,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/test/java/com/casfms/weather/HttpWeatherClientTest.java",
+        "bytes" : 2529,
+        "redacted" : 0
+      } ]
+    }, {
+      "number" : 2,
+      "redactedValues" : 0,
+      "sent" : [ {
+        "name" : "backend/src/main/java/com/casfms/weather/HttpWeatherClient.java",
+        "bytes" : 3104,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/weather/WeatherData.java (yalnızca imza)",
+        "bytes" : 207,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/weather/WeatherUnavailableException.java (yalnızca imza)",
+        "bytes" : 249,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/test/java/com/casfms/weather/HttpWeatherClientTest.java",
+        "bytes" : 2529,
+        "redacted" : 0
+      }, {
+        "name" : "(modelin 1. yanıtı)",
+        "bytes" : 1671,
+        "redacted" : 0
+      }, {
+        "name" : "(1. denemenin hata çıktısı, kısaltılmış)",
+        "bytes" : 1024,
+        "redacted" : 0
+      } ]
+    }, {
+      "number" : 3,
+      "redactedValues" : 0,
+      "sent" : [ {
+        "name" : "backend/src/main/java/com/casfms/weather/HttpWeatherClient.java",
+        "bytes" : 3104,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/weather/WeatherData.java (yalnızca imza)",
+        "bytes" : 207,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/weather/WeatherUnavailableException.java (yalnızca imza)",
+        "bytes" : 249,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/test/java/com/casfms/weather/HttpWeatherClientTest.java",
+        "bytes" : 2529,
+        "redacted" : 0
+      }, {
+        "name" : "(modelin 1. yanıtı)",
+        "bytes" : 1671,
+        "redacted" : 0
+      }, {
+        "name" : "(1. denemenin hata çıktısı, kısaltılmış)",
+        "bytes" : 1024,
+        "redacted" : 0
+      }, {
+        "name" : "(modelin 2. yanıtı)",
+        "bytes" : 1663,
+        "redacted" : 0
+      }, {
+        "name" : "(2. denemenin hata çıktısı, kısaltılmış)",
+        "bytes" : 1543,
+        "redacted" : 0
+      } ]
+    } ]
+  } ],
+  "skipped" : [ {
+    "className" : "com.casfms.exception.GlobalExceptionHandler",
+    "reason" : "GlobalExceptionHandlerAiGenTest zaten var (yeniden üretmek için dosyayı silin)"
+  } ]
+}

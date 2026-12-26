@@ -8,7 +8,7 @@ CAS-FMS, taktik görev planlama ve muharebe yarıçapı (yakıt) hesaplama yapan
 - **Backend** (`backend/`): Java 21, Spring Boot 3, Maven Wrapper · Spring Web, Data JPA, Validation · Spring Security (session tabanlı, 4 rol, BCrypt, JWT yok) · PostgreSQL + Flyway · springdoc-openapi · OpenPDF · Lombok
 - **Frontend** (`frontend/`): React + TypeScript + Vite · React Three Fiber + drei · react-leaflet + OpenStreetMap · Tailwind CSS. Build çıktısı Spring Boot `static/` içine kopyalanır → tek adres `http://localhost:8080`
 - **Veritabanı:** yerelde `docker-compose.yml` ile PostgreSQL 16 (servis `db`, host portu 5433): `casfms` geliştirme, `casfms_test` integration testleri; CI'da GitHub Actions `services: postgres` (Testcontainers yok)
-- **AI Agent** (`agent/`): düz Java, `java.net.http.HttpClient` ile LLM REST çağrısı (Groq/Gemini, yerelde Ollama)
+- **AI Agent** (`agent/`): ayrı Maven projesi, düz Java 21 + `jackson-databind`; `java.net.http.HttpClient` ile Gemini REST çağrısı (aşağıda "AI Agent")
 - **CI/CD:** GitHub Actions (aşağıda "CI/CD pipeline"); deploy Docker imajı → GitHub Container Registry. Canlı yayın (Render + Neon) henüz yok
 - **Docker:** kökteki `Dockerfile` (Node → Maven → JRE) tam uygulamayı üretir; `docker compose up --build` = `db` + `app`
 - **Test ayrımı:** `*Test.java` = unit (Surefire), `*IT.java` = integration (Failsafe), `*E2ETest.java` = Selenium (ayrı profil)
@@ -43,6 +43,10 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-21"
 .\mvnw.cmd test                           # yalnızca unit testler (*Test.java)
 .\mvnw.cmd verify                         # unit + integration (*IT.java) + kapsam kapısı, Postgres gerekir
 .\mvnw.cmd -Pe2e verify                   # yalnızca Selenium testleri (*E2ETest.java), E2E ortamı açık olmalı
+
+cd agent
+.\mvnw.cmd package                        # agent testleri + target\agent.jar
+& "$env:JAVA_HOME\bin\java.exe" -jar target\agent.jar --dry-run   # analiz ve istemler; Gemini çağrılmaz
 ```
 
 ## Test veritabanı ve kapsam
@@ -65,6 +69,13 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-21"
 - Tetikleyici: `main`'e push, `main`'e pull request, elle çalıştırma. Deploy yalnızca `main`'e push'ta koşar; `packages: write` izni yalnızca onda.
 - 3. aşama `verify` yerine pom'daki execution id'lerini çağırır (`integration-verisi`, `birlestir`, `birlesik-rapor`, `kalite-kapisi`): **id değişirse pipeline.yml de değişmeli.**
 - Özet tabloları `scripts/pipeline-ozet.mjs` rapor dosyalarından üretir; sayı elle yazılmaz.
+
+## AI Agent
+Kapsanmamış kodu `jacoco.xml`'den bulur, testini Gemini'ye yazdırır, dener, geçeni ekler. Ayrıntı `docs/ai-agent.md`.
+- Üretilen testler: `backend/src/test/java/com/casfms/aigen/<alt paket>/<Sınıf>AiGenTest.java`, `@Tag("AI-AGENT")`, REQ etiketi yok. Bu pakete elle test yazılmaz.
+- LLM'e yalnızca hedef sınıf, eksik satır listesi, o sınıfın unit testi ve kullandığı DTO/entity/repository/record/enum/exception'ların imzaları (gövdesiz) gider. Yeni dosya türü göndermek için `ProjectFiles` izin listesi değişir: **önce sor.** Parola ve anahtarlar `SecretRedactor` ile gizlenir; testlere yeni demo parola eklenirse oradaki listeye de eklenir.
+- Anahtar yalnızca `GEMINI_API_KEY` ortam değişkeninde; log'a, rapora, dosyaya yazılmaz. Gerçek çalıştırmayı Baki yapar; Claude Code yalnızca `--dry-run` kullanır (`--ping` de gerçek istektir).
+- `agent/reports/` altındaki raporlar, `history.md` ve `rejected/` commit'lenir ve elle düzenlenmez (tek istisna: Baki'nin istediği insan incelemesi kaydı, adımları `docs/ai-agent.md`); `dry-run/` git dışıdır.
 
 IDE: IntelliJ IDEA Ultimate. Paylaşılan run configuration'lar `.run/` klasöründe (Maven tipi backend, npm tipi frontend, JDK SDK adı "21"). Yeni bir çalıştırma ihtiyacı olursa oraya ekle.
 

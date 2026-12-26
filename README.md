@@ -187,6 +187,7 @@ node scripts/izlenebilirlik.mjs   # repo kökünde; yalnızca Node gerekir, npm 
 - [Gereksinim Listesi](docs/gereksinimler.md)
 - [İzlenebilirlik Matrisi](docs/izlenebilirlik.md)
 - [CI/CD Pipeline](docs/pipeline.md)
+- [AI Agent](docs/ai-agent.md)
 
 ## Lisanslar ve Atıflar
 

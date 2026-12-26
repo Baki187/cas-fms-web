@@ -10,10 +10,10 @@
 | Toplam REQ (kapsam içi) | 62 |
 | Testli REQ | 62 |
 | Testsiz REQ | 0 |
-| Unit test | 140 |
+| Unit test | 162 |
 | Integration test | 108 |
 | E2E test | 39 |
-| REQ etiketi taşımayan test | 12 |
+| REQ etiketi taşımayan test | 34 |
 
 Sayılar **test metodu** sayısıdır. Parametreli bir test burada 1 sayılır; Maven çıktısında her parametre ayrı test
 göründüğü için oradaki toplam daha yüksektir. Birden çok REQ doğrulayan test, her birinin satırında sayılır.

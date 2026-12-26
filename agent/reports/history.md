@@ -1,0 +1,13 @@
+# AI Agent çalıştırma kaydı
+
+Her çalıştırma sona bir satır ekler; eski satırlar değiştirilmez.
+
+| Tarih | Model | Hedef | Eklenen test | Satır kapsamı | Dal kapsamı |
+|---|---|---:|---:|---|---|
+| 2026-12-26 18:29 | gemini-3.8-flash | 1 | 0 (0 sınıf) | %97,24 → %97,24 | %90,51 → %90,51 |
+| 2026-12-26 18:58 | gemini-3.5-flash-lite | 1 | 4 (1 sınıf) | %97,24 → %97,63 | %90,51 → %90,51 |
+| 2026-12-26 19:10 | insan incelemesi | 1 | -4 (1 sınıf reddedildi: GlobalExceptionHandlerAiGenTest) | %97,63 → %97,24 | %90,51 → %90,51 |
+| 2026-12-26 19:22 | gemini-3.5-flash-lite | 1 | 0 (0 sınıf) | %97,24 → %97,24 | %90,51 → %90,51 |
+| 2026-12-26 19:39 | gemini-3.5-flash-lite | 1 | 15 (1 sınıf) | %97,24 → %97,76 | %90,51 → %90,93 |
+| 2026-12-26 19:43 | gemini-3.5-flash-lite | 3 | 7 (2 sınıf) | %97,76 → %97,83 | %90,93 → %92,41 |
+| 2026-12-26 19:54 | insan incelemesi | 3 | 0 (2 sınıf kabul: KneeboardPdfGenerator elle güçlendirildi, UserAdminService; HttpWeatherClient güvenlik reddi onaylandı) | %97,83 → %97,83 | %92,41 → %92,41 |
