@@ -1,0 +1,23 @@
+# Selenium (E2E) testlerinin ayrı ortamı; docker-compose.yml'in üzerine eklenir, tek başına kullanılmaz:
+#   docker compose -p casfms-e2e -f docker-compose.yml -f docker-compose.e2e.yml up -d --build --wait
+#   docker compose -p casfms-e2e -f docker-compose.yml -f docker-compose.e2e.yml down -v
+# Geliştirme ortamından ayrı: container adları, portlar (8081, 5434), volume ve imaj adı.
+name: casfms-e2e
+
+services:
+  db:
+    container_name: casfms-e2e-postgres
+    ports: !override        # !override olmazsa portlar eklenir ve 5433 de istenir
+      - "5434:5432"
+    volumes: !override
+      - casfms-e2e-pgdata:/var/lib/postgresql/data
+    restart: "no"
+
+  app:
+    image: cas-fms-e2e
+    container_name: casfms-e2e-app
+    ports: !override
+      - "8081:8080"
+
+volumes:
+  casfms-e2e-pgdata:

@@ -29,6 +29,10 @@ docker compose up -d db                   # geliştirme: yalnızca PostgreSQL (l
 docker compose up --build                 # tam uygulama container'da (8080 portunu tutar)
 node scripts/izlenebilirlik.mjs           # docs/izlenebilirlik.md'yi yeniden üretir
 
+# E2E ortamı (app 8081, db 5434, ayrı volume; geliştirme ortamına dokunmaz)
+docker compose -p casfms-e2e -f docker-compose.yml -f docker-compose.e2e.yml up -d --build --wait
+docker compose -p casfms-e2e -f docker-compose.yml -f docker-compose.e2e.yml down -v   # kapatır, verisini siler
+
 cd frontend; npm install                  # ilk kurulum
 npm run build                             # çıktı → backend/src/main/resources/static (git'e girmez)
 npm run dev                               # http://localhost:5173, /api → 8080 proxy
@@ -38,6 +42,7 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-21"
 .\mvnw.cmd spring-boot:run                # http://localhost:8080
 .\mvnw.cmd test                           # yalnızca unit testler (*Test.java)
 .\mvnw.cmd verify                         # unit + integration (*IT.java) + kapsam kapısı, Postgres gerekir
+.\mvnw.cmd -Pe2e verify                   # yalnızca Selenium testleri (*E2ETest.java), E2E ortamı açık olmalı
 ```
 
 ## Test veritabanı ve kapsam
@@ -46,6 +51,13 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-21"
 - Kalite kapısı (`pom.xml`, `jacoco.*.minimum`): birleşik satır kapsamı **en az %92**; `calc` ve `route` paketlerinin her birinde satır **en az %95**, dal **en az %90**. Altında `verify` başarısız olur.
 - Kapsam dışı: `dto` ve `config` paketleri, `CasFmsApplication`, `*Exception` sınıfları.
 - Test veya REQ eklenince `node scripts/izlenebilirlik.mjs` çalıştırılır; `docs/izlenebilirlik.md` elle düzenlenmez.
+
+## E2E testleri (Selenium)
+- `backend/src/test/java/com/casfms/e2e/`: her sınıf `E2ETestBase`'i genişletir; tarayıcı her testte açılıp kapanır. Adres `E2E_BASE_URL` (varsayılan `http://localhost:8081`), görünür tarayıcı `E2E_HEADLESS=false`.
+- Page Object Model: ekran başına `e2e/pages` altında bir sınıf. Testler `driver`'a dokunmaz; öğeler yalnızca `data-testid` ile bulunur (`byTestId`).
+- Yalnızca `WebDriverWait`; `Thread.sleep` yasak. Sürücüyü Selenium Manager indirir, WebDriverManager eklenmez.
+- Testler kendi verisini benzersiz adla oluşturur (`TestData`), sırası önemsizdir. Ortak durumu (duyuru, bakım modu, envanter sayıları) değiştiren test `@AfterEach`'te geri alır.
+- Başarısız testin ekran görüntüsü: `backend/target/e2e-screenshots/`.
 
 IDE: IntelliJ IDEA Ultimate. Paylaşılan run configuration'lar `.run/` klasöründe (Maven tipi backend, npm tipi frontend, JDK SDK adı "21"). Yeni bir çalıştırma ihtiyacı olursa oraya ekle.
 

@@ -100,6 +100,7 @@ Hazır çalıştırma yapılandırmaları `.run/` klasöründedir; IntelliJ proj
 | Frontend - Build | `npm run build` → çıktı Spring Boot `static/` klasörüne |
 | Backend - Unit testler | `mvn test` |
 | Backend - Tüm testler (verify) | `mvn verify` (unit + integration, PostgreSQL gerekir) |
+| Backend - E2E testler (Selenium) | `mvn -Pe2e verify` (önce E2E ortamı başlatılır) |
 
 PostgreSQL container'ı `restart: unless-stopped` ile tanımlıdır: bir kez `docker compose up -d db` çalıştırıldıktan sonra Docker Desktop her açıldığında kendiliğinden başlar.
 
@@ -123,6 +124,38 @@ cd backend
 ```
 
 Integration testleri `test` profiliyle ayrı `casfms_test` veritabanında çalışır. Bu veritabanı her çalıştırmanın başında silinip yeniden kurulur; `casfms` içindeki veriler etkilenmez. Başka bir adres için `TEST_DB_URL` ortam değişkeni kullanılır (veritabanı adı `_test` ile bitmelidir).
+
+### E2E testleri (Selenium)
+
+Testler ayrı bir ortamda koşar: uygulama **8081**, PostgreSQL **5434**, kendi volume'u. Geliştirme ortamına (8080, 5433, `casfms` veritabanı) dokunmaz. Google Chrome kurulu olmalıdır; sürücüyü Selenium Manager kendisi indirir (ilk çalıştırmada internet gerekir).
+
+```powershell
+# 1. Ortamı başlat (repo kökünde; --wait uygulama hazır olana kadar bekler)
+docker compose -p casfms-e2e -f docker-compose.yml -f docker-compose.e2e.yml up -d --build --wait
+
+# 2. Yalnızca E2E testlerini (*E2ETest.java) çalıştır
+cd backend
+.\mvnw.cmd -Pe2e verify
+
+# 3. Ortamı kapat (repo kökünde; E2E verisini de siler)
+cd ..
+docker compose -p casfms-e2e -f docker-compose.yml -f docker-compose.e2e.yml down -v
+```
+
+| Ortam değişkeni | Varsayılan | Anlamı |
+|---|---|---|
+| `E2E_BASE_URL` | `http://localhost:8081` | Test edilen adres |
+| `E2E_HEADLESS` | `true` | `false` ise tarayıcı penceresi görünür |
+
+Tarayıcıyı izleyerek tek bir test sınıfı çalıştırma:
+
+```powershell
+$env:E2E_HEADLESS = "false"
+.\mvnw.cmd -Pe2e verify "-Dit.test=LoginE2ETest"
+Remove-Item Env:E2E_HEADLESS
+```
+
+Başarısız testin o anki ekran görüntüsü `backend/target/e2e-screenshots/` altına test adıyla kaydedilir. Normal `mvnw.cmd verify` E2E testlerini çalıştırmaz.
 
 ### Test kapsamı (JaCoCo)
 
