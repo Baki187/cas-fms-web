@@ -10,8 +10,8 @@
 | Toplam REQ (kapsam içi) | 62 |
 | Testli REQ | 62 |
 | Testsiz REQ | 0 |
-| Unit test | 136 |
-| Integration test | 106 |
+| Unit test | 140 |
+| Integration test | 108 |
 | E2E test | 39 |
 | REQ etiketi taşımayan test | 12 |
 
@@ -71,7 +71,7 @@ Yok.
 | REQ-WX-01 | Sistem rüzgâr hızı/yönü, sıcaklık ve basıncı bir hava durumu servisinden JSON olarak çeker. Prototipte bu servis yerel… | 5 | CalculationServiceTest, MockWeatherHttpIT, WeatherSimulatorTest |
 | REQ-WX-02 | Hesap anındaki hava durumu `WeatherSnapshot` olarak saklanır. | 1 | CalculationApiIT |
 | REQ-WX-03 | Servise ulaşılamazsa sistem çökmez: rüzgâr 0 kabul edilir, arayüzde "Hava durumu alınamadı, standart atmosfer… | 10 | CalculationApiIT, CalculationServiceTest, HttpWeatherClientTest, SystemStatusIT |
-| REQ-FLOW-01 | Planlamacı görevi tek işlemle pilota gönderir. | 13 | MissionFlowApiIT, MissionFlowE2ETest, MissionFlowServiceTest, MissionWorkspaceE2ETest |
+| REQ-FLOW-01 | Planlamacı görevi tek işlemle pilota gönderir. | 19 | MissionFlowApiIT, MissionFlowE2ETest, MissionFlowServiceTest, MissionTest, MissionWorkspaceE2ETest |
 | REQ-FLOW-02 | Pilot yalnızca kendisine atanmış görevleri görür. | 6 | MissionFlowApiIT, MissionFlowServiceTest, MissionListE2ETest |
 | REQ-FLOW-03 | Pilot görevi ONAYLA veya REVİZYON TALEP ET ile yanıtlar. | 9 | MissionFlowApiIT, MissionFlowE2ETest, MissionFlowServiceTest, ReviewRequestValidationTest |
 | REQ-FLOW-04 | APPROVED görev değiştirilemez ve silinemez. | 5 | MissionApiIT, MissionFlowApiIT, MissionServiceTest, MissionWorkspaceE2ETest |

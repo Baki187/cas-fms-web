@@ -1,17 +1,11 @@
 package com.casfms.e2e.pages;
 
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.net.URI;
 import java.time.Duration;
 import java.util.List;
 import java.util.regex.Pattern;
 
-import javax.imageio.ImageIO;
-
-import org.openqa.selenium.OutputType;
+import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.Select;
@@ -246,39 +240,21 @@ public class MissionWorkspacePage extends AppPage {
         visible("map-route-stale");
     }
 
-    /**
-     * Haritada hesaplanmış rota çizili mi? Çizginin testid'i yoktur; haritanın görüntüsünde macenta (#ff5cf4) aranır.
-     * Bu renk arayüzde yalnızca güncel rota için kullanılır (CLAUDE.md, Tema).
-     */
-    public void waitUntilRouteDrawn() {
-        wait.withMessage("Haritada macenta rota çizgisi yok").until(d -> magentaPixels() > 50);
+    /** Hesaplanan rota çizilene kadar bekler: bacak (ardışık iki nokta) başına bir çizgi, hepsi güncel. */
+    public void waitUntilRouteDrawn(int legs) {
+        waitForRouteLines(legs, "false");
     }
 
-    public void waitUntilRouteNotDrawn() {
-        wait.withMessage("Haritada hâlâ macenta rota çizgisi var").until(d -> magentaPixels() == 0);
+    /** Rota değişince eski hesabın çizgileri haritada kalır ama eskimiş olarak işaretlenir (gri). */
+    public void waitUntilRouteLinesStale(int legs) {
+        waitForRouteLines(legs, "true");
     }
 
-    private long magentaPixels() {
-        BufferedImage image;
-        try {
-            image = ImageIO.read(new ByteArrayInputStream(visible("mission-map").getScreenshotAs(OutputType.BYTES)));
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-        long count = 0;
-        for (int y = 0; y < image.getHeight(); y++) {
-            for (int x = 0; x < image.getWidth(); x++) {
-                int rgb = image.getRGB(x, y);
-                int red = rgb >> 16 & 0xff;
-                int green = rgb >> 8 & 0xff;
-                int blue = rgb & 0xff;
-                // Çizgi %95 opak: zeminle karışınca renk biraz kayar
-                if (red > 225 && green > 70 && green < 120 && blue > 215) {
-                    count++;
-                }
-            }
-        }
-        return count;
+    private void waitForRouteLines(int count, String stale) {
+        By matching = By.cssSelector("[data-testid='map-route-line'][data-stale='" + stale + "']");
+        wait.withMessage("Haritada data-stale=" + stale + " olan " + count + " rota çizgisi yok")
+            .until(d -> d.findElements(matching).size() == count
+                && d.findElements(byTestId("map-route-line")).size() == count); // diğer durumda çizgi kalmamış
     }
 
     // --- Hesap sekmesi ---

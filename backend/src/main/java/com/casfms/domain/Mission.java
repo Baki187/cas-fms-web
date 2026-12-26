@@ -1,8 +1,11 @@
 package com.casfms.domain;
 
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+
+import org.hibernate.annotations.Formula;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -67,6 +70,10 @@ public class Mission {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
+    /** Görevin son hesabının zamanı; hesap yoksa null. Kolon değildir, görev okunurken fuel_calculation'dan gelir. */
+    @Formula("(SELECT MAX(c.calculated_at) FROM fuel_calculation c WHERE c.mission_id = id)")
+    private LocalDateTime latestCalculatedAt;
+
     @OneToMany(mappedBy = "mission", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<MissionLoadout> loadouts = new ArrayList<>();
 
@@ -90,9 +97,31 @@ public class Mission {
      * Bilerek @PreUpdate YOK: durum geçişleri (gönder, onayla, revizyon) updatedAt'i değiştirmez. Aksi hâlde
      * "hesaptan sonra görev değişti mi?" kontrolü (updatedAt ≤ calculatedAt, REQ-FLOW-01) revizyon sonrası
      * yeniden gönderimi haksız yere engellerdi.
+     *
+     * Sistem saati geri alınabilir (saat eşitleme, container). Değişiklik yine de son hesaptan SONRA görünmelidir;
+     * yoksa hesaptan sonra değişen görev "değişmemiş" sayılıp eski hesapla gönderilebilirdi.
      */
     public void touch() {
-        updatedAt = Timestamps.now();
+        LocalDateTime now = Timestamps.now();
+        updatedAt = latestCalculatedAt == null || now.isAfter(latestCalculatedAt)
+            ? now
+            : latestCalculatedAt.plus(1, ChronoUnit.MICROS);
+    }
+
+    /**
+     * Şimdi yapılan hesabın zamanı. Saat geri gitmişse görevin son değişikliğinin ve önceki hesabın zamanından
+     * geri kalmaz: hesap her zaman görevin o anki hâlini kapsar ve "son hesap" odur (eşitlikte id'si büyük olan).
+     */
+    public LocalDateTime nextCalculationTime() {
+        LocalDateTime time = Timestamps.now();
+        if (updatedAt != null && updatedAt.isAfter(time)) {
+            time = updatedAt;
+        }
+        if (latestCalculatedAt != null && latestCalculatedAt.isAfter(time)) {
+            time = latestCalculatedAt;
+        }
+        latestCalculatedAt = time;
+        return time;
     }
 
     // Çift yönlü ilişkinin iki tarafını birlikte güncelleyen yardımcılar

@@ -331,6 +331,38 @@ class MissionFlowApiIT extends ApiTestSupport {
 
     @Test
     @Tag("REQ-FLOW-01")
+    @DisplayName("REQ-FLOW-01: Görev kaydedildikten sonra saat geri giderse, yeni hesaplanan görev yine gönderilebilir")
+    void clockMovedBackBeforeCalculation() throws Exception {
+        long id = missionWithPilot("Saat Geri Görevi 1");
+        // Son değişiklik "gelecekte": saat, kayıttan sonra 1 saat geri alınmış gibi
+        shiftOneHourAhead("UPDATE mission SET updated_at = updated_at + INTERVAL '1 hour' WHERE id = ?", id);
+
+        calculate(id).andExpect(jsonPath("$.feasible").value(true));
+
+        submit(id).andExpect(status().isOk());
+    }
+
+    @Test
+    @Tag("REQ-FLOW-01")
+    @DisplayName("REQ-FLOW-01: Hesaptan sonra saat geri giderse, sonradan değişen görev yine gönderilemez (422)")
+    void clockMovedBackBeforeEdit() throws Exception {
+        long id = missionWithPilot("Saat Geri Görevi 2");
+        calculate(id).andExpect(jsonPath("$.feasible").value(true));
+        shiftOneHourAhead("UPDATE fuel_calculation SET calculated_at = calculated_at + INTERVAL '1 hour' WHERE mission_id = ?", id);
+
+        send(planner, put("/api/planner/missions/{id}/waypoints", id), ROUTE).andExpect(status().isOk());
+
+        expect422(submit(id), "Görev son hesaptan sonra değişti, yeniden hesaplayın");
+    }
+
+    private void shiftOneHourAhead(String sql, long missionId) {
+        entityManager.flush(); // bekleyen değişiklikler clear() ile kaybolmasın
+        jdbcTemplate.update(sql, missionId);
+        entityManager.clear(); // görev, uygulamadaki gibi veritabanından yeniden okunsun
+    }
+
+    @Test
+    @Tag("REQ-FLOW-01")
     @DisplayName("REQ-FLOW-01: K1 (incelemedeki görev), K2 (pilot yok / askıda), K3 (hesap yok) → 422")
     void submitPreconditions() throws Exception {
         long pending = submittedMission("K1 Görevi");

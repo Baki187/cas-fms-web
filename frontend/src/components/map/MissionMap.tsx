@@ -1,6 +1,6 @@
 import L from 'leaflet'
 import type { LeafletEventHandlerFnMap } from 'leaflet'
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Maximize } from 'lucide-react'
 import { Circle, MapContainer, Marker, Pane, Polyline, TileLayer, Tooltip, useMapEvents } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -33,6 +33,17 @@ function divIcon(html: string, size: number, shift = 0): L.DivIcon {
 }
 
 const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
+
+/** Leaflet çizgiye öznitelik verdirmez; testid, çizgi haritaya eklenince SVG öğesine yazılır. */
+const routeLineHandlers = (stale: boolean): LeafletEventHandlerFnMap => ({
+  add: (e) => {
+    const element = (e.target as L.Polyline).getElement()
+    element?.setAttribute('data-testid', 'map-route-line')
+    element?.setAttribute('data-stale', String(stale))
+  },
+})
+const CURRENT_ROUTE_LINE = routeLineHandlers(false)
+const STALE_ROUTE_LINE = routeLineHandlers(true)
 
 const hasPosition = <T extends { lat: number | null; lon: number | null }>(p: T): p is T & { lat: number; lon: number } =>
   p.lat != null && p.lon != null && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180
@@ -78,6 +89,9 @@ export default function MissionMap({
     if (!map) return
     map.attributionControl.setPrefix(false)
     fit(map)
+    // Çocuk katmanlar bu efektten önce eklenmiştir. Karolar bilerek beklenmez: dış sunucudan gelirler,
+    // gelmeseler de rota, noktalar ve bölgeler çizilidir (Selenium data-ready bekler)
+    setReady(true)
     const observer = new ResizeObserver(([entry]) => {
       if (entry.contentRect.width > 0) map.invalidateSize({ animate: false })
     })
@@ -94,8 +108,6 @@ export default function MissionMap({
     else map?.doubleClickZoom.enable()
   }, [map, adding])
 
-  const onTilesLoaded = useCallback(() => setReady(true), [])
-
   return (
     <div data-testid={testId} data-ready={ready ? 'true' : 'false'} className="overflow-hidden rounded-panel border border-line bg-panel">
       <div className="relative isolate">
@@ -110,7 +122,6 @@ export default function MissionMap({
             url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
             maxZoom={19}
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors'
-            eventHandlers={{ load: onTilesLoaded }}
           />
           {editing && <ClickHandler editing={editing} />}
 
@@ -142,6 +153,7 @@ export default function MissionMap({
               positions={leg.path.map((p): [number, number] => [p.lat, p.lon])}
               className={routeStale ? 'map-route map-route-gray' : 'map-route'}
               pathOptions={routeStale ? { color: COLORS.muted, weight: 4, opacity: 0.5 } : { color: COLORS.route, weight: 4, opacity: 0.95 }}
+              eventHandlers={routeStale ? STALE_ROUTE_LINE : CURRENT_ROUTE_LINE}
             >
               <Tooltip sticky>{`Bacak ${i + 1} · ${formatNm(leg.lengthNm)}`}</Tooltip>
             </Polyline>

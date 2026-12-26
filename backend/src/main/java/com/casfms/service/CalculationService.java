@@ -56,7 +56,8 @@ import lombok.RequiredArgsConstructor;
  * kaydeder: rota RoutePlanner'da, yakıt ve uygunluk MissionCalculator'da hesaplanır; formül burada yazılmaz.
  *
  * Hesap kaydı görevi DEĞİŞTİRMEZ: Mission kaydedilmez, updatedAt ilerlemez. Faz 5'te
- * "hesaptan sonra görev değişti mi?" kontrolü updatedAt ≤ calculatedAt ile yapılır.
+ * "hesaptan sonra görev değişti mi?" kontrolü updatedAt ≤ calculatedAt ile yapılır;
+ * sıra sistem saatine güvenmez (Mission.touch, Mission.nextCalculationTime).
  */
 @Service
 @RequiredArgsConstructor
@@ -245,7 +246,7 @@ public class CalculationService {
         c.setReasons(result.reasons().stream().map(FeasibilityReason::name).collect(Collectors.joining("\n")));
         c.setRouteFailure(route.failure());
         c.setRoutePathJson(routePathJson.write(legViews));
-        c.setCalculatedAt(Timestamps.now());
+        c.setCalculatedAt(mission.nextCalculationTime());
         return c;
     }
 

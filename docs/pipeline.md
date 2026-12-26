@@ -81,7 +81,7 @@ Paket yazma izni (`packages: write`) yalnızca bu job'dadır, diğerleri depoyu 
 - **3. aşama neden `mvnw verify` değil?** `verify` unit testleri de yeniden koşardı. Bunun yerine integration adımları tek tek çağrılır; ayarları yine `pom.xml`'den gelir. Yerelde `mvnw.cmd verify` eskisi gibi hepsini koşar.
 - **Jar nerede kullanılıyor?** 4. ve 6. aşamalar imajı `Dockerfile` ile kaynaktan derler; jar'ı kullanmazlar. Jar indirilebilir derleme çıktısıdır.
 - **Önbellek:** Maven önbelleği `mvnw` çalıştıran 1–4. aşamalarda, npm önbelleği `npm` çalıştıran 1. aşamadadır. Docker derlemesi kendi içinde yalıtılmış olduğundan bunları kullanamaz.
-- **Dış bağımlılık:** Harita testi OpenStreetMap karolarının yüklenmesini bekler. Karo sunucusu yavaşsa E2E aşaması kod hatası olmadan kalabilir; ekran görüntüsünde harita karoları eksik görünür. Bu durumda *Re-run failed jobs* yeterlidir.
+- **Dış bağımlılık:** E2E testleri OpenStreetMap karolarının yüklenmesini beklemez. Karo sunucusu yavaşsa ekran görüntülerinde harita zemini boş görünebilir; testlerin sonucu değişmez.
 
 ## Kalite kapısı nasıl gösterilir
 

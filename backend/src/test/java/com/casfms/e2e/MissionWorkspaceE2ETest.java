@@ -115,13 +115,13 @@ class MissionWorkspaceE2ETest extends MissionE2ETestBase {
         mission.openRoute();
         mission.waitUntilMapReady();
 
-        mission.waitUntilRouteDrawn();
+        mission.waitUntilRouteDrawn(3); // 4 nokta: LTAT → Giriş → Görev Noktası → LTAT
         assertThat(mission.routeStaleWarningVisible()).isFalse();
 
-        // Karşı kontrol: rota değişince çizgi macenta olmaktan çıkar, uyarı görünür
+        // Karşı kontrol: rota değişince çizgiler eskimiş olur, uyarı görünür
         mission.addBase(HOME_BASE);
         mission.waitForRouteStaleWarning();
-        mission.waitUntilRouteNotDrawn();
+        mission.waitUntilRouteLinesStale(3);
     }
 
     @Test
