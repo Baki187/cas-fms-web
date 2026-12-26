@@ -140,8 +140,20 @@ public abstract class AppPage extends BasePage {
 
     // --- Ortak parçalar ---
 
+    /**
+     * Başarı bildirimini bekler. İşlem hata verdiyse (error-banner) süre dolana kadar beklemez, hata metniyle hemen
+     * başarısız olur. Metni farklı bir toast hata sayılmaz: önceki işlemin bildirimi hâlâ ekranda olabilir.
+     */
     protected void waitForToast(String message) {
-        waitForText("toast", message);
+        wait.withMessage("toast metni \"" + message + "\" olmadı").until(d -> {
+            if (d.findElements(byTestId("toast")).stream().anyMatch(toast -> toast.getText().equals(message))) {
+                return true;
+            }
+            d.findElements(byTestId("error-banner")).stream().filter(WebElement::isDisplayed).findFirst().ifPresent(error -> {
+                throw new AssertionError("\"" + message + "\" beklenirken hata gösterildi: " + error.getText());
+            });
+            return false;
+        });
     }
 
     protected void confirm() {

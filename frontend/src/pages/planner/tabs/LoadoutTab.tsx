@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { errorMessage } from '../../../api/client'
 import { plannerApi } from '../../../api/missions'
 import LazyHangar from '../../../components/hangar/LazyHangar'
@@ -47,6 +47,15 @@ export default function LoadoutTab({
   const stations = useMemo(() => (typeDetail ? toHangarStations(typeDetail, draft) : []), [typeDetail, draft])
 
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange])
+
+  /** 3D'de tıklanan istasyon: tablo satırı vurgulanır, seçim kutusu odaklanır. Sabit referans: sahne boşuna çizilmesin. */
+  const selectStation = useCallback((stationNo: number) => {
+    setSelectedStation(stationNo)
+    const select = tableRef.current?.querySelector<HTMLSelectElement>(`[data-testid="loadout-select-${stationNo}"]`)
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    select?.focus({ preventScroll: true })
+    select?.scrollIntoView({ block: 'nearest', behavior: reducedMotion ? 'auto' : 'smooth' })
+  }, [])
 
   const items = useMemo(
     () =>
@@ -103,15 +112,6 @@ export default function LoadoutTab({
   }
 
   const type = typeDetail.aircraftType
-
-  /** 3D'de tıklanan istasyon: tablo satırı vurgulanır, seçim kutusu odaklanır. */
-  function selectStation(stationNo: number) {
-    setSelectedStation(stationNo)
-    const select = tableRef.current?.querySelector<HTMLSelectElement>(`[data-testid="loadout-select-${stationNo}"]`)
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    select?.focus({ preventScroll: true })
-    select?.scrollIntoView({ block: 'nearest', behavior: reducedMotion ? 'auto' : 'smooth' })
-  }
 
   return (
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">

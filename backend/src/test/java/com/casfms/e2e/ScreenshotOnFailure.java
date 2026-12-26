@@ -5,7 +5,7 @@ import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.LifecycleMethodExecutionExceptionHandler;
 
 /**
- * Başarısız testin ekran görüntüsünü alır. TestWatcher kullanılmaz: o, @AfterEach'ten sonra, yani tarayıcı
+ * Başarısız testin ekran görüntüsünü ve tarayıcı konsolunu kaydeder. TestWatcher kullanılmaz: o, @AfterEach'ten sonra, yani tarayıcı
  * kapandıktan sonra çalışır. @BeforeEach ve @AfterEach içindeki hatalar da kapsanır.
  */
 class ScreenshotOnFailure implements AfterTestExecutionCallback, LifecycleMethodExecutionExceptionHandler {
@@ -36,6 +36,8 @@ class ScreenshotOnFailure implements AfterTestExecutionCallback, LifecycleMethod
         String displayName = context.getDisplayName();
         String parameter = context.getRequiredTestMethod().getParameterCount() > 0 ? "-" + displayName : "";
         String name = context.getRequiredTestClass().getSimpleName() + "." + method + parameter + suffix;
-        test.saveScreenshot(name.replaceAll("[^\\p{L}\\p{N}._-]+", "_"));
+        String fileName = name.replaceAll("[^\\p{L}\\p{N}._-]+", "_");
+        test.saveScreenshot(fileName);
+        test.saveBrowserLog(fileName);
     }
 }

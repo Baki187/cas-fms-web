@@ -75,6 +75,7 @@ Paket yazma izni (`packages: write`) yalnızca bu job'dadır, diğerleri depoyu 
 | `integration-test-raporlari` | 3 | Failsafe raporları |
 | `e2e-test-raporlari` | 4 | Selenium test raporları |
 | `e2e-screenshots` | 4 | Yalnızca başarısızlıkta: kalan testlerin ekran görüntüleri |
+| `e2e-loglari` | 4 | Yalnızca başarısızlıkta: uygulama ve veritabanı container logları, kalan testlerin tarayıcı konsolu |
 
 ## Teknik notlar
 

@@ -2,7 +2,7 @@ import { ContactShadows, Environment, useProgress } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { EffectComposer, N8AO, SMAA, ToneMapping } from '@react-three/postprocessing'
 import { ToneMappingMode } from 'postprocessing'
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import * as THREE from 'three'
 import AircraftModel from './AircraftModel'
@@ -21,8 +21,13 @@ const VIEW_BUTTONS: { view: ViewName; label: string }[] = [
   { view: 'free', label: 'Serbest' },
 ]
 
-/** 3D hangar. Yalnızca görseldir: aynı bilgi yanındaki tabloda metin olarak bulunur. */
-export default function Hangar({ modelFile, tailNumber, stations, selectedStation = null, onSelectStation }: HangarProps) {
+/**
+ * 3D hangar. Yalnızca görseldir: aynı bilgi yanındaki tabloda metin olarak bulunur.
+ * memo: üst bileşen sahneyle ilgisiz bir nedenle (kaydetme durumu, gösterge yanıtı) yenilenince sahne yeniden çizilmez.
+ */
+export default memo(Hangar)
+
+function Hangar({ modelFile, tailNumber, stations, selectedStation = null, onSelectStation }: HangarProps) {
   const [params] = useSearchParams()
   const debug = params.get('debug') === '1'
   const [ready, setReady] = useState(false)

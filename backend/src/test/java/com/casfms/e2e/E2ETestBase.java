@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,6 +21,8 @@ import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebDriverException;
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
+import org.openqa.selenium.logging.LogType;
+import org.openqa.selenium.logging.LoggingPreferences;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
 import com.casfms.e2e.pages.AdminDashboardPage;
@@ -40,6 +43,7 @@ abstract class E2ETestBase {
     private static final String BASE_URL = env("E2E_BASE_URL", "http://localhost:8081").replaceAll("/+$", "");
     private static final boolean HEADLESS = !"false".equalsIgnoreCase(env("E2E_HEADLESS", "true"));
     private static final Path SCREENSHOT_DIR = Path.of("target", "e2e-screenshots");
+    private static final Path BROWSER_LOG_DIR = Path.of("target", "e2e-browser-logs");
 
     /**
      * Selenium, Chrome'dan eskiyse her tarayıcı açılışında "CDP implementation" uyarısı yazar. CDP kullanılmadığı
@@ -77,6 +81,10 @@ abstract class E2ETestBase {
             "credentials_enable_service", false,
             "profile.password_manager_enabled", false,
             "profile.password_manager_leak_detection", false));
+        // Konsol kayıtları (JavaScript hataları, başarısız istekler) başarısız testte dosyaya yazılır
+        LoggingPreferences logging = new LoggingPreferences();
+        logging.enable(LogType.BROWSER, Level.ALL);
+        options.setCapability(ChromeOptions.LOGGING_PREFS, logging);
         return options;
     }
 
@@ -176,6 +184,22 @@ abstract class E2ETestBase {
             System.out.println("Ekran görüntüsü: " + file.toAbsolutePath());
         } catch (IOException | WebDriverException e) {
             System.err.println("Ekran görüntüsü alınamadı: " + e.getMessage());
+        }
+    }
+
+    /** Tarayıcı konsolunu dosyaya yazar; konsol boşsa dosya da boştur. */
+    void saveBrowserLog(String name) {
+        if (driver == null) {
+            return;
+        }
+        try {
+            Files.createDirectories(BROWSER_LOG_DIR);
+            String log = driver.manage().logs().get(LogType.BROWSER).getAll().stream()
+                .map(entry -> entry + System.lineSeparator())
+                .collect(Collectors.joining());
+            Files.writeString(BROWSER_LOG_DIR.resolve(name + ".log"), log);
+        } catch (IOException | WebDriverException e) {
+            System.err.println("Tarayıcı konsolu alınamadı: " + e.getMessage());
         }
     }
 }

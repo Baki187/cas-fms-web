@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { CircleCheck } from 'lucide-react'
 
 const TOAST_DURATION_MS = 3000
+const TICK_MS = 250
 
 type ShowToast = (message: string) => void
 
@@ -19,8 +20,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!toast) return
-    const timer = window.setTimeout(() => setToast(null), TOAST_DURATION_MS)
-    return () => window.clearTimeout(timer)
+    // Süre küçük adımlarla sayılır: sayfa donarsa (ör. 3D sahnenin ilk karesi) kaçan adımlar birikmez, donma
+    // boyunca geçen süre bildirimin ömründen düşmez. Tek bir setTimeout donma biter bitmez bildirimi silerdi.
+    let remaining = TOAST_DURATION_MS
+    const timer = window.setInterval(() => {
+      remaining -= TICK_MS
+      if (remaining <= 0) setToast(null)
+    }, TICK_MS)
+    return () => window.clearInterval(timer)
   }, [toast])
 
   return (

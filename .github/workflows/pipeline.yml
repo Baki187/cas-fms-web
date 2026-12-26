@@ -217,6 +217,23 @@ jobs:
         if: failure()
         run: docker compose logs --no-color --tail 300
 
+      # Yukarıdaki adım son 300 satırı ekrana basar; tamamı dosyaya yazılıp yüklenir
+      - name: Hata varsa uygulama loglarını dosyaya yaz
+        if: failure()
+        run: |
+          mkdir -p backend/target/e2e-container-logs
+          docker compose logs --no-color --timestamps app > backend/target/e2e-container-logs/app.log
+          docker compose logs --no-color --timestamps db > backend/target/e2e-container-logs/db.log
+
+      - name: Hata varsa uygulama ve tarayıcı konsol loglarını yükle
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-loglari
+          path: |
+            backend/target/e2e-container-logs/
+            backend/target/e2e-browser-logs/
+
       - name: Hata varsa ekran görüntülerini yükle
         if: failure()
         uses: actions/upload-artifact@v7
