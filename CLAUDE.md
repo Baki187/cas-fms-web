@@ -9,7 +9,7 @@ CAS-FMS, taktik görev planlama ve muharebe yarıçapı (yakıt) hesaplama yapan
 - **Frontend** (`frontend/`): React + TypeScript + Vite · React Three Fiber + drei · react-leaflet + OpenStreetMap · Tailwind CSS. Build çıktısı Spring Boot `static/` içine kopyalanır → tek adres `http://localhost:8080`
 - **Veritabanı:** yerelde `docker-compose.yml` ile PostgreSQL 16 (servis `db`, host portu 5433): `casfms` geliştirme, `casfms_test` integration testleri; CI'da GitHub Actions `services: postgres` (Testcontainers yok)
 - **AI Agent** (`agent/`): düz Java, `java.net.http.HttpClient` ile LLM REST çağrısı (Groq/Gemini, yerelde Ollama)
-- **CI/CD:** GitHub Actions; deploy Docker imajı → Render (DB: Neon)
+- **CI/CD:** GitHub Actions (aşağıda "CI/CD pipeline"); deploy Docker imajı → GitHub Container Registry. Canlı yayın (Render + Neon) henüz yok
 - **Docker:** kökteki `Dockerfile` (Node → Maven → JRE) tam uygulamayı üretir; `docker compose up --build` = `db` + `app`
 - **Test ayrımı:** `*Test.java` = unit (Surefire), `*IT.java` = integration (Failsafe), `*E2ETest.java` = Selenium (ayrı profil)
 
@@ -58,6 +58,13 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-21"
 - Yalnızca `WebDriverWait`; `Thread.sleep` yasak. Sürücüyü Selenium Manager indirir, WebDriverManager eklenmez.
 - Testler kendi verisini benzersiz adla oluşturur (`TestData`), sırası önemsizdir. Ortak durumu (duyuru, bakım modu, envanter sayıları) değiştiren test `@AfterEach`'te geri alır.
 - Başarısız testin ekran görüntüsü: `backend/target/e2e-screenshots/`.
+
+## CI/CD pipeline
+`.github/workflows/pipeline.yml`, ayrıntı `docs/pipeline.md`. Altı job `needs` ile sırayla bağlıdır; biri kalırsa sonrakiler koşmaz:
+1. Derleme → 2. Unit (Surefire) → 3. Integration (yalnızca Failsafe + birleşik kapsam + kalite kapısı) → 4. E2E (Docker + Selenium) → 5. AI Agent (yer tutucu) → 6. Deploy (`ghcr.io/baki187/cas-fms-web`, etiketler `latest` ve commit SHA'sı)
+- Tetikleyici: `main`'e push, `main`'e pull request, elle çalıştırma. Deploy yalnızca `main`'e push'ta koşar; `packages: write` izni yalnızca onda.
+- 3. aşama `verify` yerine pom'daki execution id'lerini çağırır (`integration-verisi`, `birlestir`, `birlesik-rapor`, `kalite-kapisi`): **id değişirse pipeline.yml de değişmeli.**
+- Özet tabloları `scripts/pipeline-ozet.mjs` rapor dosyalarından üretir; sayı elle yazılmaz.
 
 IDE: IntelliJ IDEA Ultimate. Paylaşılan run configuration'lar `.run/` klasöründe (Maven tipi backend, npm tipi frontend, JDK SDK adı "21"). Yeni bir çalıştırma ihtiyacı olursa oraya ekle.
 

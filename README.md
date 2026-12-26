@@ -1,6 +1,6 @@
 # CAS-FMS — Taktik Görev Planlama ve Muharebe Yarıçapı Hesaplama Sistemi
 
-[![CAS-FMS Pipeline](https://github.com/Baki187/cas-fms-web/actions/workflows/pipeline.yml/badge.svg)](https://github.com/Baki187/cas-fms-web/actions/workflows/pipeline.yml)
+[![CAS-FMS Pipeline](https://github.com/Baki187/cas-fms-web/actions/workflows/pipeline.yml/badge.svg?branch=main)](https://github.com/Baki187/cas-fms-web/actions/workflows/pipeline.yml)
 
 ## Hızlı başlangıç
 
@@ -24,7 +24,19 @@ Demo kullanıcılar (hepsinin parolası `Test1234!`):
 
 Durdurmak için `Ctrl+C`, ardından `docker compose down` (veriler korunur). 8080 ve 5433 portları boş olmalıdır.
 
-**CI/CD:** GitHub Actions kullanılır. Her push'ta frontend derlenir, unit ve integration testleri ile kapsam kapısı koşar. Pipeline, GitHub deposunun [**Actions** sekmesinde](https://github.com/Baki187/cas-fms-web/actions) görülür; tanımı `.github/workflows/pipeline.yml` dosyasındadır.
+### Hazır imajla (derlemeden)
+
+Docker imajı GitHub Container Registry'den de çekilebilir. İmaj her başarılı `main` push'unda pipeline tarafından yayınlanır:
+
+```powershell
+docker pull ghcr.io/baki187/cas-fms-web:latest
+docker tag ghcr.io/baki187/cas-fms-web:latest cas-fms   # docker-compose.yml'in kullandığı ad
+docker compose up --no-build                            # uygulama + PostgreSQL
+```
+
+Belirli bir sürüm için `latest` yerine commit SHA'sı yazılır.
+
+**CI/CD:** GitHub Actions kullanılır: derleme → unit → integration ve kalite kapısı → E2E (Selenium) → AI Agent (eklenecek) → Docker imajı. Bir aşama kalırsa sonrakiler koşmaz. Çalışmalar deponun [**Actions** sekmesinde](https://github.com/Baki187/cas-fms-web/actions) görülür; ayrıntı: [docs/pipeline.md](docs/pipeline.md).
 
 ## Proje hakkında
 
@@ -174,6 +186,7 @@ node scripts/izlenebilirlik.mjs   # repo kökünde; yalnızca Node gerekir, npm 
 - [Yol Haritası](docs/ROADMAP.md)
 - [Gereksinim Listesi](docs/gereksinimler.md)
 - [İzlenebilirlik Matrisi](docs/izlenebilirlik.md)
+- [CI/CD Pipeline](docs/pipeline.md)
 
 ## Lisanslar ve Atıflar
 

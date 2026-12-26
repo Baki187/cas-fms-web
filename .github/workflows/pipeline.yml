@@ -1,3 +1,4 @@
+# Aşamaların açıklaması ve diyagramı: docs/pipeline.md
 name: CAS-FMS Pipeline
 
 on:
@@ -5,13 +6,105 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch: # Actions sekmesindeki "Run workflow" butonu
 
-# Not: Sonraki fazlarda bu tek job; unit → integration → E2E → AI Agent → deploy
-# aşamalarına (needs: ile birbirine bağlı ayrı job'lara) bölünecek.
+# Aynı dalda yeni çalışma başlayınca eskisi iptal edilir
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Varsayılan izin yalnızca okuma; imaj yayınlama izni sadece deploy job'ında
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
 jobs:
-  build-and-test:
-    name: Derleme ve testler
+  build:
+    name: 1. Derleme
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Kodu çek
+        uses: actions/checkout@v7
+
+      - name: Java 21 kurulumu
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Node 20 kurulumu
+        uses: actions/setup-node@v7
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Frontend derleme
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      # -DskipTests: test kodu derlenir ama çalıştırılmaz
+      - name: Backend paketleme (testsiz)
+        working-directory: backend
+        run: ./mvnw -B package -DskipTests
+
+      - name: Jar'ı yükle
+        uses: actions/upload-artifact@v7
+        with:
+          name: uygulama-jar
+          path: backend/target/*.jar
+          if-no-files-found: error
+
+  unit:
+    name: 2. Unit testler
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Kodu çek
+        uses: actions/checkout@v7
+
+      - name: Java 21 kurulumu
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Unit testler (Surefire)
+        working-directory: backend
+        run: ./mvnw -B test
+
+      - name: Özet tablo
+        if: ${{ !cancelled() }}
+        run: node scripts/pipeline-ozet.mjs unit
+
+      - name: Unit kapsam verisini aktar
+        uses: actions/upload-artifact@v7
+        with:
+          name: jacoco-unit
+          path: backend/target/jacoco-unit.exec
+          if-no-files-found: error
+
+      - name: Surefire raporlarını yükle
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-test-raporlari
+          path: backend/target/surefire-reports/
+
+  integration:
+    name: 3. Integration testler
+    needs: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     services:
       postgres:
@@ -44,32 +137,166 @@ jobs:
           java-version: '21'
           cache: maven
 
-      - name: Node 20 kurulumu
-        uses: actions/setup-node@v7
+      - name: Unit kapsam verisini indir
+        uses: actions/download-artifact@v8
         with:
-          node-version: '20'
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          name: jacoco-unit
+          path: backend/target
 
-      - name: Frontend derleme
-        working-directory: frontend
-        run: |
-          npm ci
-          npm run build
-
-      - name: Unit + Integration testler
+      # "mvnw verify" unit testleri de koşardı. Bunun yerine verify'ın yalnızca integration adımları,
+      # pom.xml'deki ayarlarıyla ve aynı sırayla çağrılır (@ işaretinden sonrası pom'daki execution id'si).
+      # failsafe:verify en sonda: test kalsa bile birleşik rapor üretilmiş olur.
+      - name: Integration testler (Failsafe) ve birleşik kapsam raporu
         working-directory: backend
-        run: |
-          chmod +x mvnw
-          ./mvnw -B verify
+        run: >-
+          ./mvnw -B test-compile
+          jacoco:prepare-agent-integration@integration-verisi
+          failsafe:integration-test
+          jacoco:merge@birlestir
+          jacoco:report@birlesik-rapor
+          failsafe:verify
 
-      - name: Test raporlarını yükle
-        if: always()
+      - name: Kalite kapısı (kapsam sınırları)
+        id: kalite-kapisi
+        working-directory: backend
+        run: ./mvnw -B jacoco:check@kalite-kapisi
+
+      - name: Özet tablo
+        if: ${{ !cancelled() }}
+        env:
+          GATE_OUTCOME: ${{ steps.kalite-kapisi.outcome }}
+        run: node scripts/pipeline-ozet.mjs integration
+
+      - name: Birleşik kapsam raporunu yükle
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: test-raporlari
-          path: |
-            backend/target/surefire-reports/
-            backend/target/failsafe-reports/
-            backend/target/site/jacoco-merged/
-          if-no-files-found: warn
+          name: kapsam-raporu
+          path: backend/target/site/jacoco-merged/
+
+      - name: Failsafe raporlarını yükle
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: integration-test-raporlari
+          path: backend/target/failsafe-reports/
+
+  e2e:
+    name: 4. E2E testler (Selenium)
+    needs: integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Aşağıdaki tüm "docker compose" komutları E2E ortamını hedefler
+      COMPOSE_PROJECT_NAME: casfms-e2e
+      COMPOSE_FILE: docker-compose.yml:docker-compose.e2e.yml
+    steps:
+      - name: Kodu çek
+        uses: actions/checkout@v7
+
+      - name: Java 21 kurulumu
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: E2E ortamını kur (uygulama + PostgreSQL)
+        run: docker compose up -d --build --wait
+
+      # Chrome, GitHub'ın ubuntu makinesinde kurulu gelir
+      - name: Selenium testleri
+        working-directory: backend
+        run: ./mvnw -B -Pe2e verify
+
+      - name: Özet tablo
+        if: ${{ !cancelled() }}
+        run: node scripts/pipeline-ozet.mjs e2e
+
+      - name: Hata varsa uygulama loglarını göster
+        if: failure()
+        run: docker compose logs --no-color --tail 300
+
+      - name: Hata varsa ekran görüntülerini yükle
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-screenshots
+          path: backend/target/e2e-screenshots/
+
+      - name: E2E raporlarını yükle
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-test-raporlari
+          path: backend/target/failsafe-reports/
+
+      - name: E2E ortamını kapat
+        if: always()
+        run: docker compose down -v
+
+  ai-agent:
+    name: 5. AI Agent testleri
+    needs: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Yer tutucu: sonraki görevde agent/ modülü burada çalışacak
+      - name: Yer tutucu
+        run: |
+          {
+            echo "## 5. AI Agent testleri"
+            echo ""
+            echo "AI Agent aşaması eklenecek"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: 6. Deploy (Docker imajı)
+    needs: ai-agent
+    # Yalnızca main'e push: pull request'te ve elle çalıştırmada atlanır
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Kodu çek
+        uses: actions/checkout@v7
+
+      # İmaj adı küçük harf olmak zorunda: Baki187/... -> baki187/...
+      - name: İmaj adını belirle
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      - name: GitHub Container Registry'ye giriş
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      # source etiketi paketi GitHub'da bu depoya bağlar
+      - name: İmajı derle
+        run: >-
+          docker build
+          --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          --label "org.opencontainers.image.revision=$GITHUB_SHA"
+          -t "$IMAGE:latest"
+          -t "$IMAGE:$GITHUB_SHA"
+          .
+
+      # Önce SHA: latest yalnızca o sürüm yayınlandıktan sonra güncellenir
+      - name: İmajı yayınla
+        run: |
+          docker push "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:latest"
+
+      - name: Özet tablo
+        run: |
+          {
+            echo "## 6. Deploy (Docker imajı)"
+            echo ""
+            echo "| İmaj | Etiketler |"
+            echo "|---|---|"
+            echo "| \`$IMAGE\` | \`latest\`, \`$GITHUB_SHA\` |"
+            echo ""
+            echo "\`docker pull $IMAGE:latest\`"
+          } >> "$GITHUB_STEP_SUMMARY"
