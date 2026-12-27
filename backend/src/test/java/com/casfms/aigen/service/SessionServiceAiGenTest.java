@@ -1,9 +1,10 @@
 package com.casfms.aigen.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
+import java.util.Date;
 import java.util.List;
-import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -15,8 +16,6 @@ import org.springframework.security.core.session.SessionInformation;
 import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
-import com.casfms.domain.Role;
-import com.casfms.domain.User;
 import com.casfms.repository.UserRepository;
 import com.casfms.service.SessionService;
 
@@ -38,22 +37,26 @@ class SessionServiceAiGenTest {
     }
 
     @Test
-    @DisplayName("İşlem sırasında transaksiyon aktifken afterCommit senaryosunu tetikler")
-    void terminateAll_whenTransactionSynchronizationIsActive_shouldRegisterSynchronization() {
-        // Satır 66'daki dalın (isSynchronizationActive() == true) ve 70-71'in (afterCommit callback) kaplanması
+    @DisplayName("Transaction aktifken oturum hemen, commit'ten önce açılan yeni oturum commit'ten sonra kapanır")
+    void terminateAll_whenTransactionIsActive_shouldExpireSessionsNowAndAfterCommit() {
+        SessionInformation existing = new SessionInformation("12345", "onceki", new Date());
+        SessionInformation openedBeforeCommit = new SessionInformation("12345", "arada-acilan", new Date());
+        // İlk sorguda yalnızca eski oturum, commit sonrasındaki sorguda arada açılan oturum görünür
+        when(sessionRegistry.getAllSessions("12345", false))
+            .thenReturn(List.of(existing), List.of(openedBeforeCommit));
+
         TransactionSynchronizationManager.initSynchronization();
         try {
-            when(sessionRegistry.getAllPrincipals()).thenReturn(List.of("12345"));
-            when(sessionRegistry.getAllSessions("12345", false)).thenReturn(List.of());
-
             sessionService.terminateAll("12345");
 
-            // Transaction senkronizasyonu tetiklendiğinde afterCommit çalıştırılmalı
+            assertThat(existing.isExpired()).isTrue();
+            assertThat(openedBeforeCommit.isExpired()).isFalse();
+
             for (var synch : TransactionSynchronizationManager.getSynchronizations()) {
                 synch.afterCommit();
             }
 
-            verify(sessionRegistry, atLeast(2)).getAllSessions("12345", false);
+            assertThat(openedBeforeCommit.isExpired()).isTrue();
         } finally {
             TransactionSynchronizationManager.clearSynchronization();
         }

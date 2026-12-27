@@ -10,10 +10,10 @@
 | Toplam REQ (kapsam içi) | 62 |
 | Testli REQ | 62 |
 | Testsiz REQ | 0 |
-| Unit test | 173 |
+| Unit test | 183 |
 | Integration test | 108 |
 | E2E test | 39 |
-| REQ etiketi taşımayan test | 41 |
+| REQ etiketi taşımayan test | 49 |
 
 Sayılar **test metodu** sayısıdır. Parametreli bir test burada 1 sayılır; Maven çıktısında her parametre ayrı test
 göründüğü için oradaki toplam daha yüksektir. Birden çok REQ doğrulayan test, her birinin satırında sayılır.
@@ -32,8 +32,8 @@ Yok.
 | REQ-AUTH-04 | Parolalar BCrypt ile hash'lenerek saklanır. | 2 | AuthIT, SeedDataIT |
 | REQ-AUTH-05 | Dört rol vardır, yetki sırasına göre: SUPER_ADMIN (Süper Yönetici) > ADMIN (Yönetici) > PLANNER (Planlama Subayı),… | 9 | AuthIT, CalculationHistoryIT, KneeboardListIT, LoginE2ETest, NavigationE2ETest, SessionTerminationIT, UserPermissionPolicyTest |
 | REQ-USER-01 | ADMIN yeni kullanıcı ekler. | 5 | AdminUserIT, SeedDataIT, UserAdminServiceTest, UserManagementE2ETest |
-| REQ-USER-02 | ADMIN kullanıcının rolünü değiştirir. | 6 | AdminUpdateIT, AdminUserIT, SessionTerminationIT, UserAdminServiceTest, UserManagementE2ETest |
-| REQ-USER-03 | ADMIN kullanıcıyı askıya alır / yeniden etkinleştirir. | 5 | AdminUpdateIT, AdminUserIT, SessionTerminationIT, SuperAdminIT, UserAdminServiceTest |
+| REQ-USER-02 | ADMIN kullanıcının rolünü değiştirir. | 8 | AdminUpdateIT, AdminUserIT, SessionServiceTest, SessionTerminationIT, UserAdminServiceTest, UserManagementE2ETest |
+| REQ-USER-03 | ADMIN kullanıcıyı askıya alır / yeniden etkinleştirir. | 7 | AdminUpdateIT, AdminUserIT, SessionServiceTest, SessionTerminationIT, SuperAdminIT, UserAdminServiceTest |
 | REQ-USER-04 | ADMIN yalnızca PLANNER ve PILOT kullanıcılarını yönetebilir (ekleme, rol değiştirme, askıya alma). ADMIN veya… | 8 | SuperAdminIT, UserManagementE2ETest, UserPermissionPolicyTest |
 | REQ-USER-05 | Sistemde her zaman en az bir aktif SUPER_ADMIN bulunur. Son aktif SUPER_ADMIN askıya alınamaz ve rolü düşürülemez. | 8 | SuperAdminIT, UserAdminServiceTest |
 | REQ-USER-06 | Kullanıcı kendi parolasını değiştirir: mevcut parola doğru olmalı, yeni parola en az 8 karakter olmalı ve mevcut… | 10 | AccountE2ETest, PasswordChangeRequestValidationTest, ProfileIT, ProfileServiceTest |

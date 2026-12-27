@@ -19,6 +19,29 @@
 | `MissionDashboardService` | eklendi | 1 | 2 | 0 | %100,00 → %100,00 | %66,67 → %100,00 |
 | `SessionService` | eklendi | 1 | 1 | 0 | %92,00 → %100,00 | %87,50 → %87,50 |
 
+## İnsan incelemesi
+
+[PR #3](https://github.com/Baki187/cas-fms-web/pull/3) birleştirildikten sonra yapıldı.
+
+| Tarih | Hedef | Karar | Gerekçe |
+|---|---|---|---|
+| 2026-12-27 | `MissionDashboardService` | **KABUL** | Yakıt hesabı olan ve olmayan iki dalı da kapsıyor. Totoloji uyarısı yersiz: bingo ve joker için farklı değerler veriliyor, servis bunları karıştırırsa test kırılır. |
+| 2026-12-27 | `SessionService` | **ZAYIF, elle güçlendirildi** | Oturum listesi boş verilmişti; yalnızca `getAllSessions` çağrı sayısı (`atLeast(2)`) doğrulanıyordu. Uygulamanın nasıl yazıldığını test ediyordu, ne yaptığını değil; dal kapsamı da değişmemişti. |
+
+> **Elle değişiklik:** `SessionServiceAiGenTest.java` agent'ın ürettiği hâliyle değildir. Test artık gerçek `SessionInformation` nesnelerinin kapanıp kapanmadığını doğruluyor ve adı `terminateAll_whenTransactionIsActive_shouldExpireSessionsNowAndAfterCommit` oldu. Doğrulanan davranış: transaction içinde açık oturum commit beklenmeden kapanır (REQ-USER-02, REQ-USER-03: "hemen sonlandırılır"); commit'ten önce açılan yeni oturum commit'ten sonra kapanır.
+
+> **Elle yazılan testler:** `SessionService` için elle yazılmış unit test yoktu. `SessionServiceTest` eklendi (REQ-USER-02, REQ-USER-03): `sessionsAreClosedImmediatelyWithoutTransaction` ve `sessionOpenedBeforeCommitIsClosedAfterCommit`. Uygulama kodu değişmedi.
+
+Mutasyon denemesi (servisin geçici bir kopyasında):
+
+| Değişiklik | `SessionServiceAiGenTest` | `SessionServiceTest` |
+|---|---|---|
+| `afterCommit` atlandı, yalnızca hemen kapatılıyor | kırıldı | kırıldı (1/2) |
+| Transaction içinde yalnızca commit'ten sonra kapatılıyor | kırıldı | kırıldı (1/2) |
+| Oturumlar sorgulanıyor ama kapatılmıyor | kırıldı | kırıldı (2/2) |
+
+İncelemeden sonra `mvnw verify` yeniden çalıştırıldı: geçti (266 unit, 166 integration testi). Genel kapsam: satır %98,69 (değişmedi), dal %94,94 → %95,15.
+
 ## Hedefler
 
 ### com.casfms.service.MissionDashboardService
