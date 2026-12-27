@@ -11,3 +11,4 @@ Her çalıştırma sona bir satır ekler; eski satırlar değiştirilmez.
 | 2026-12-26 19:39 | gemini-3.5-flash-lite | 1 | 15 (1 sınıf) | %97,24 → %97,76 | %90,51 → %90,93 |
 | 2026-12-26 19:43 | gemini-3.5-flash-lite | 3 | 7 (2 sınıf) | %97,76 → %97,83 | %90,93 → %92,41 |
 | 2026-12-26 19:54 | insan incelemesi | 3 | 0 (2 sınıf kabul: KneeboardPdfGenerator elle güçlendirildi, UserAdminService; HttpWeatherClient güvenlik reddi onaylandı) | %97,83 → %97,83 | %92,41 → %92,41 |
+| 2026-12-27 09:11 | gemini-3.5-flash-lite | 2 | 7 (2 sınıf) | %97,83 → %98,23 | %92,62 → %93,46 |
