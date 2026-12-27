@@ -39,3 +39,6 @@ agent/reports/dry-run/
 
 # Teslim paketi (scripts/teslim-paketi.ps1 üretir)
 teslim/
+
+# Claude Code tarayıcı kayıtları
+.playwright-mcp/

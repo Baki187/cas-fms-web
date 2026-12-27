@@ -4,7 +4,7 @@
 
 ## Proje nedir
 
-CAS-FMS, bir görev için uçak yüklemesini, rotayı ve tehditleri alıp yakıt ihtiyacını (sefer, rezerv, bingo, joker) ve görevin uygunluğunu hesaplayan bir web prototipidir. SAM tehditlerinden kaçan rota A\* algoritmasıyla bulunur; planlamacı görevi hazırlar, pilot onaylar. Proje **Yazılım Doğrulama ve Geçerleme** dersi için geliştirilmiştir: asıl amaç unit, Mockito, integration, Selenium ve AI Agent testlerini bir CI/CD pipeline'ında koşturmaktır. Tüm uçak, mühimmat ve tehdit verileri **kurgusaldır**.
+CAS-FMS, bir görev için uçak yüklemesini, rotayı ve tehditleri alıp yakıt ihtiyacını (sefer, rezerv, bingo, joker) ve görevin uygunluğunu hesaplayan bir web prototipidir. SAM tehditlerinden kaçan rota A\* algoritmasıyla bulunur; planlamacı görevi hazırlar, pilot onaylar. Proje **Yazılım Doğrulama ve Geçerleme** dersi için geliştirilmiştir: asıl amaç unit, Mockito, integration, Selenium ve AI Agent testlerini bir CI/CD pipeline'ında koşturmaktır. Tüm uçak, mühimmat ve tehdit verileri **Uçak, mühimmat ve tehdit adları gerçek sistemlerden alınmıştır; ağırlık, sürükleme indeksi, yakıt ve tehdit menzili gibi sayısal değerler temsilîdir, gerçek sistem verileri kullanılmamıştır.**.
 
 **Teknolojiler:** Java 21, Spring Boot 3, PostgreSQL 16 · React, TypeScript, Vite · JUnit 5, Mockito, JaCoCo, Selenium · Docker, GitHub Actions · Gemini API (AI Agent)
 
