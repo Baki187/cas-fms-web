@@ -1,196 +1,62 @@
 {
-  "date" : "2026-12-27 09:11",
+  "date" : "2026-12-27 11:12",
   "model" : "gemini-3.5-flash-lite",
   "targetCount" : 2,
   "addedTestClasses" : 2,
-  "addedTests" : 7,
+  "addedTests" : 5,
   "separatedTests" : 0,
   "possibleBugs" : 0,
   "verifyPassed" : true,
   "untestedRequirements" : 0,
   "coverageBefore" : {
-    "missedLines" : 33,
-    "coveredLines" : 1490,
-    "linePercent" : 97.83,
-    "missedBranches" : 35,
-    "coveredBranches" : 439,
-    "branchPercent" : 92.62
-  },
-  "coverageAfter" : {
     "missedLines" : 27,
     "coveredLines" : 1496,
     "linePercent" : 98.23,
-    "missedBranches" : 31,
-    "coveredBranches" : 443,
-    "branchPercent" : 93.46
+    "missedBranches" : 30,
+    "coveredBranches" : 444,
+    "branchPercent" : 93.67
+  },
+  "coverageAfter" : {
+    "missedLines" : 22,
+    "coveredLines" : 1501,
+    "linePercent" : 98.56,
+    "missedBranches" : 26,
+    "coveredBranches" : 448,
+    "branchPercent" : 94.51
   },
   "targets" : [ {
-    "className" : "com.casfms.route.RoutePlanner",
+    "className" : "com.casfms.service.AircraftTypeService",
     "outcome" : "ADDED",
     "outcomeLabel" : "eklendi",
     "reason" : "",
-    "testFile" : "backend/src/test/java/com/casfms/aigen/route/RoutePlannerAiGenTest.java",
+    "testFile" : "backend/src/test/java/com/casfms/aigen/service/AircraftTypeServiceAiGenTest.java",
     "rejectedFile" : null,
-    "testCount" : 2,
+    "testCount" : 3,
     "separatedMethods" : [ ],
-    "uncoveredLines" : [ 78 ],
+    "uncoveredLines" : [ 39, 49, 72 ],
     "branchGaps" : [ {
-      "line" : 74,
-      "missed" : 1,
-      "total" : 4
-    }, {
-      "line" : 77,
+      "line" : 48,
       "missed" : 1,
       "total" : 2
     }, {
-      "line" : 91,
+      "line" : 71,
       "missed" : 1,
-      "total" : 6
+      "total" : 2
     } ],
     "coverageBefore" : {
-      "missedLines" : 1,
-      "coveredLines" : 49,
-      "linePercent" : 98.0,
-      "missedBranches" : 3,
-      "coveredBranches" : 23,
-      "branchPercent" : 88.46
-    },
-    "coverageAfter" : {
-      "missedLines" : 0,
-      "coveredLines" : 50,
-      "linePercent" : 100.0,
-      "missedBranches" : 1,
-      "coveredBranches" : 25,
-      "branchPercent" : 96.15
-    },
-    "notes" : [ "Önceki bir denemede assert başarısız oldu. Model beklenen değeri koda uydurmuş olabilir; deneme ayrıntısına bakın.", "Hesaplama/rota testi: beklenen değerleri Baki onaylamalı (test oracle kuralı)." ],
-    "attempts" : [ {
-      "number" : 1,
-      "result" : "assert başarısız",
-      "details" : "Test: pointNullThrowsException\norg.opentest4j.AssertionFailedError: Unexpected exception type thrown, expected: <java.lang.IllegalArgumentException> but was: <java.lang.NullPointerException>\n\tat org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)\n\tat org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:67)\n\tat org.junit.jupiter.api.AssertThrows.assertThrows(AssertThrows.java:35)\n\tat org.junit.jupiter.api.Assertions.assertThrows(Assertions.java:3128)\n\tat com.casfms.aigen.route.RoutePlannerAiGenTest.pointNullThrowsException(RoutePlannerAiGenTest.java:35)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat java.base/java.util.ArrayList.forEach(ArrayList.java:1596)\n\tat java.base/java.util.ArrayList.forEach(ArrayList.java:1596)\nCaused by: java.lang.NullPointerException\n\tat java.base/java.util.Objects.requireNonNull(Objects.java:233)\n\tat java.base/java.util.ImmutableCollections$List12.<init>(ImmutableCollections.java:571)"
-    }, {
-      "number" : 2,
-      "result" : "geçti",
-      "details" : ""
-    } ],
-    "requests" : [ {
-      "number" : 1,
-      "redactedValues" : 0,
-      "sent" : [ {
-        "name" : "backend/src/main/java/com/casfms/route/RoutePlanner.java",
-        "bytes" : 3798,
-        "redacted" : 0
-      }, {
-        "name" : "backend/src/main/java/com/casfms/route/LocalProjection.java → PlanePoint (yalnızca imza)",
-        "bytes" : 96,
-        "redacted" : 0
-      }, {
-        "name" : "backend/src/main/java/com/casfms/route/CircularZone.java (yalnızca imza)",
-        "bytes" : 98,
-        "redacted" : 0
-      }, {
-        "name" : "backend/src/main/java/com/casfms/route/GeoPoint.java (yalnızca imza)",
-        "bytes" : 80,
-        "redacted" : 0
-      }, {
-        "name" : "backend/src/main/java/com/casfms/route/PlaneZone.java (yalnızca imza)",
-        "bytes" : 99,
-        "redacted" : 0
-      }, {
-        "name" : "backend/src/main/java/com/casfms/route/RouteFailure.java (yalnızca imza)",
-        "bytes" : 162,
-        "redacted" : 0
-      }, {
-        "name" : "backend/src/main/java/com/casfms/route/RouteLeg.java (yalnızca imza)",
-        "bytes" : 122,
-        "redacted" : 0
-      }, {
-        "name" : "backend/src/main/java/com/casfms/route/RouteResult.java (yalnızca imza)",
-        "bytes" : 142,
-        "redacted" : 0
-      }, {
-        "name" : "backend/src/test/java/com/casfms/route/RoutePlannerTest.java",
-        "bytes" : 10158,
-        "redacted" : 0
-      } ]
-    }, {
-      "number" : 2,
-      "redactedValues" : 0,
-      "sent" : [ {
-        "name" : "backend/src/main/java/com/casfms/route/RoutePlanner.java",
-        "bytes" : 3798,
-        "redacted" : 0
-      }, {
-        "name" : "backend/src/main/java/com/casfms/route/LocalProjection.java → PlanePoint (yalnızca imza)",
-        "bytes" : 96,
-        "redacted" : 0
-      }, {
-        "name" : "backend/src/main/java/com/casfms/route/CircularZone.java (yalnızca imza)",
-        "bytes" : 98,
-        "redacted" : 0
-      }, {
-        "name" : "backend/src/main/java/com/casfms/route/GeoPoint.java (yalnızca imza)",
-        "bytes" : 80,
-        "redacted" : 0
-      }, {
-        "name" : "backend/src/main/java/com/casfms/route/PlaneZone.java (yalnızca imza)",
-        "bytes" : 99,
-        "redacted" : 0
-      }, {
-        "name" : "backend/src/main/java/com/casfms/route/RouteFailure.java (yalnızca imza)",
-        "bytes" : 162,
-        "redacted" : 0
-      }, {
-        "name" : "backend/src/main/java/com/casfms/route/RouteLeg.java (yalnızca imza)",
-        "bytes" : 122,
-        "redacted" : 0
-      }, {
-        "name" : "backend/src/main/java/com/casfms/route/RouteResult.java (yalnızca imza)",
-        "bytes" : 142,
-        "redacted" : 0
-      }, {
-        "name" : "backend/src/test/java/com/casfms/route/RoutePlannerTest.java",
-        "bytes" : 10158,
-        "redacted" : 0
-      }, {
-        "name" : "(modelin 1. yanıtı)",
-        "bytes" : 1481,
-        "redacted" : 0
-      }, {
-        "name" : "(1. denemenin hata çıktısı, kısaltılmış)",
-        "bytes" : 1462,
-        "redacted" : 0
-      } ]
-    } ]
-  }, {
-    "className" : "com.casfms.service.RoutePathJson",
-    "outcome" : "ADDED",
-    "outcomeLabel" : "eklendi",
-    "reason" : "",
-    "testFile" : "backend/src/test/java/com/casfms/aigen/service/RoutePathJsonAiGenTest.java",
-    "rejectedFile" : null,
-    "testCount" : 5,
-    "separatedMethods" : [ ],
-    "uncoveredLines" : [ 27, 28, 34, 38, 39 ],
-    "branchGaps" : [ {
-      "line" : 33,
-      "missed" : 2,
-      "total" : 4
-    } ],
-    "coverageBefore" : {
-      "missedLines" : 5,
-      "coveredLines" : 4,
-      "linePercent" : 44.44,
+      "missedLines" : 3,
+      "coveredLines" : 29,
+      "linePercent" : 90.63,
       "missedBranches" : 2,
-      "coveredBranches" : 2,
-      "branchPercent" : 50.0
+      "coveredBranches" : 6,
+      "branchPercent" : 75.0
     },
     "coverageAfter" : {
       "missedLines" : 0,
-      "coveredLines" : 9,
+      "coveredLines" : 32,
       "linePercent" : 100.0,
       "missedBranches" : 0,
-      "coveredBranches" : 4,
+      "coveredBranches" : 8,
       "branchPercent" : 100.0
     },
     "notes" : [ ],
@@ -203,12 +69,146 @@
       "number" : 1,
       "redactedValues" : 0,
       "sent" : [ {
-        "name" : "backend/src/main/java/com/casfms/service/RoutePathJson.java",
-        "bytes" : 1268,
+        "name" : "backend/src/main/java/com/casfms/service/AircraftTypeService.java",
+        "bytes" : 3896,
         "redacted" : 0
       }, {
-        "name" : "backend/src/main/java/com/casfms/dto/RouteLegView.java (yalnızca imza)",
-        "bytes" : 175,
+        "name" : "backend/src/main/java/com/casfms/domain/AircraftType.java (yalnızca imza)",
+        "bytes" : 384,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/domain/Hardpoint.java (yalnızca imza)",
+        "bytes" : 285,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/dto/AircraftTypeRequest.java (yalnızca imza)",
+        "bytes" : 244,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/dto/AircraftTypeResponse.java (yalnızca imza)",
+        "bytes" : 316,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/exception/ConflictException.java (yalnızca imza)",
+        "bytes" : 148,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/exception/NotFoundException.java (yalnızca imza)",
+        "bytes" : 148,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/repository/AircraftRepository.java (yalnızca imza)",
+        "bytes" : 386,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/repository/AircraftTypeRepository.java (yalnızca imza)",
+        "bytes" : 229,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/repository/HardpointCompatibilityRepository.java (yalnızca imza)",
+        "bytes" : 494,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/repository/HardpointRepository.java (yalnızca imza)",
+        "bytes" : 432,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/repository/MissionLoadoutRepository.java (yalnızca imza)",
+        "bytes" : 306,
+        "redacted" : 0
+      } ]
+    } ]
+  }, {
+    "className" : "com.casfms.service.AircraftService",
+    "outcome" : "ADDED",
+    "outcomeLabel" : "eklendi",
+    "reason" : "",
+    "testFile" : "backend/src/test/java/com/casfms/aigen/service/AircraftServiceAiGenTest.java",
+    "rejectedFile" : null,
+    "testCount" : 2,
+    "separatedMethods" : [ ],
+    "uncoveredLines" : [ 48, 67 ],
+    "branchGaps" : [ {
+      "line" : 47,
+      "missed" : 1,
+      "total" : 2
+    }, {
+      "line" : 66,
+      "missed" : 1,
+      "total" : 2
+    } ],
+    "coverageBefore" : {
+      "missedLines" : 2,
+      "coveredLines" : 24,
+      "linePercent" : 92.31,
+      "missedBranches" : 2,
+      "coveredBranches" : 4,
+      "branchPercent" : 66.67
+    },
+    "coverageAfter" : {
+      "missedLines" : 0,
+      "coveredLines" : 26,
+      "linePercent" : 100.0,
+      "missedBranches" : 0,
+      "coveredBranches" : 6,
+      "branchPercent" : 100.0
+    },
+    "notes" : [ ],
+    "attempts" : [ {
+      "number" : 1,
+      "result" : "geçti",
+      "details" : ""
+    } ],
+    "requests" : [ {
+      "number" : 1,
+      "redactedValues" : 0,
+      "sent" : [ {
+        "name" : "backend/src/main/java/com/casfms/service/AircraftService.java",
+        "bytes" : 3182,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/domain/Aircraft.java (yalnızca imza)",
+        "bytes" : 213,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/domain/AircraftType.java (yalnızca imza)",
+        "bytes" : 384,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/domain/Squadron.java (yalnızca imza)",
+        "bytes" : 166,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/dto/AircraftRequest.java (yalnızca imza)",
+        "bytes" : 125,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/dto/AircraftResponse.java (yalnızca imza)",
+        "bytes" : 271,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/exception/ConflictException.java (yalnızca imza)",
+        "bytes" : 148,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/exception/NotFoundException.java (yalnızca imza)",
+        "bytes" : 148,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/repository/AircraftRepository.java (yalnızca imza)",
+        "bytes" : 386,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/repository/AircraftTypeRepository.java (yalnızca imza)",
+        "bytes" : 229,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/repository/MissionRepository.java (yalnızca imza)",
+        "bytes" : 854,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/repository/SquadronRepository.java (yalnızca imza)",
+        "bytes" : 208,
         "redacted" : 0
       } ]
     } ]

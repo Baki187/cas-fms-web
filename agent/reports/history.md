@@ -15,3 +15,4 @@ Her çalıştırma sona bir satır ekler; eski satırlar değiştirilmez.
 | 2026-12-27 | insan incelemesi (PR #1) | 2 | 0 (2 sınıf: RoutePlanner kabul; RoutePathJson kısmen kabul, 2 totoloji testi elle gidiş-dönüş testine çevrildi) | %98,23 → %98,23 | %93,46 → %93,46 |
 | 2026-12-27 | insan incelemesi (totoloji uyarısı) | 1 | 0 (UserAdminService: 2026-12-26'da incelenmeden kabul edilen 1 test elle güçlendirildi) | %98,23 → %98,23 | %93,46 → %93,46 |
 | 2026-12-27 | insan incelemesi (koşul silme denemesi) | 1 | 0 (UserAdminService: korumasız koşul için UserAdminServiceTest'e elle 2 test yazıldı) | %98,23 → %98,23 | %93,46 → %93,67 |
+| 2026-12-27 11:12 | gemini-3.5-flash-lite | 2 | 5 (2 sınıf) | %98,23 → %98,56 | %93,67 → %94,51 |
