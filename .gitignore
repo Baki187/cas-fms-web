@@ -36,3 +36,6 @@ assets-raw/
 # AI Agent: derleme çıktısı ve deneme istemleri (raporlar, history.md ve rejected/ repoya girer)
 agent/target/
 agent/reports/dry-run/
+
+# Teslim paketi (scripts/teslim-paketi.ps1 üretir)
+teslim/

@@ -1,7 +1,8 @@
 // Pipeline özet tabloları: test ve kapsam raporlarını okuyup GitHub'ın çalışma özetine Markdown tablo yazar.
-// Çalıştırma (repo kökünde, ek bağımlılık yok): node scripts/pipeline-ozet.mjs unit|integration|e2e|ai-agent
+// Çalıştırma (repo kökünde, ek bağımlılık yok): node scripts/pipeline-ozet.mjs unit|integration|e2e|ai-agent|teslim
+// teslim: dört test türünün tek tablosu (raporlar/testler.md); teslim-paketi.ps1 çağırır.
 // Yerelde GITHUB_STEP_SUMMARY tanımlı olmadığı için tablo ekrana yazılır.
-import { appendFileSync, existsSync, readdirSync, readFileSync } from 'node:fs'
+import { appendFileSync, existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -111,7 +112,57 @@ function agentLines() {
   ]
 }
 
+// --- Teslim: dört test türü tek tabloda ---
+// Pipeline her koşuda temiz makinede başlar; yerelde ise target/ klasöründe eski raporlar kalabilir.
+// Bu yüzden yalnızca kaynağı duran test sınıfları sayılır, raporu olmayan veya kaynaktan eski sınıf varsa durulur.
+function deliveryLines() {
+  const kinds = [
+    ['Unit (JUnit 5, Mockito)', 'backend', 'surefire-reports', n => n.endsWith('Test') && !n.endsWith('E2ETest'), 'cd backend; .\\mvnw.cmd verify'],
+    ['Integration (Spring Boot + PostgreSQL)', 'backend', 'failsafe-reports', n => n.endsWith('IT'), 'cd backend; .\\mvnw.cmd verify'],
+    ['E2E (Selenium)', 'backend', 'failsafe-reports', n => n.endsWith('E2ETest'), 'E2E ortamı açıkken: cd backend; .\\mvnw.cmd -Pe2e verify'],
+    ["AI Agent'ın kendi testleri", 'agent', 'surefire-reports', n => n.endsWith('Test'), 'cd agent; .\\mvnw.cmd package'],
+  ]
+  const problems = []
+  const rows = []
+  const total = { tests: 0, failed: 0, skipped: 0, seconds: 0 }
+  for (const [label, module, folder, isKind, command] of kinds) {
+    const sources = join(root, module, 'src/test/java')
+    const reports = new Map(readdirSync(sources, { recursive: true })
+      .filter(f => f.endsWith('.java') && isKind(f.slice(0, -5)))
+      .map(f => [`TEST-${f.slice(0, -5).replace(/[\\/]/g, '.')}.xml`, join(sources, f)]))
+    const path = file => join(root, module, 'target', folder, file)
+    const missing = [...reports].filter(([file, source]) =>
+      !existsSync(path(file)) || statSync(path(file)).mtimeMs < statSync(source).mtimeMs).map(([file]) => file.slice(5, -4))
+    if (missing.length > 0) {
+      problems.push(`${label}: ${missing.length} sınıfın güncel raporu yok (${missing.slice(0, 3).join(', ')}${missing.length > 3 ? ', …' : ''}). Çalıştırın: ${command}`)
+      continue
+    }
+    const result = readTests(folder, file => reports.has(file), join(root, module, 'target'))
+    const latest = new Date(Math.max(...[...reports.keys()].map(file => statSync(path(file)).mtimeMs)))
+    rows.push(`| ${label} | ${reports.size} | ${result.tests} | ${result.failed} | ${result.skipped} | ${duration(result.seconds)} | ${latest.toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' })} |`)
+    for (const key of Object.keys(total)) total[key] += result[key]
+  }
+  if (!existsSync(join(target, 'site/jacoco-merged/jacoco.xml'))) problems.push('Kapsam raporu yok. Çalıştırın: cd backend; .\\mvnw.cmd verify')
+  if (problems.length > 0) {
+    console.error(problems.join('\n'))
+    process.exit(1)
+  }
+  return [
+    '# Test ve kapsam özeti', '',
+    'Sayılar Surefire, Failsafe ve JaCoCo raporlarından `scripts/pipeline-ozet.mjs` ile üretilmiştir; elle yazılmaz.', '',
+    '| Test türü | Sınıf | Test | Başarısız | Atlanan | Süre | Çalıştırma |',
+    '|---|---:|---:|---:|---:|---:|---|',
+    ...rows,
+    `| **Toplam** | | **${total.tests}** | **${total.failed}** | **${total.skipped}** | **${duration(total.seconds)}** | |`, '',
+    "Unit testlere AI Agent'ın yazdığı testler (`com.casfms.aigen`) dahildir. Süre, test sınıflarının sürelerinin toplamıdır.", '',
+    '## Kapsam', '',
+    ...coverageTable(), '',
+    '"En az" sütunları kalite kapısının sınırlarıdır; altında pipeline durur. Satır satır rapor: [kapsam/index.html](kapsam/index.html)',
+  ]
+}
+
 const stages = {
+  teslim: deliveryLines,
   unit: () => ['## 2. Unit testler', '', ...testTable(readTests('surefire-reports', () => true))],
   integration: () => {
     // Kapının sonucu, jacoco:check adımının kendi sonucudur; burada yeniden hesaplanmaz
@@ -135,7 +186,7 @@ const stages = {
 
 const stage = stages[process.argv[2]]
 if (!stage) {
-  console.error('Kullanım: node scripts/pipeline-ozet.mjs unit|integration|e2e|ai-agent')
+  console.error('Kullanım: node scripts/pipeline-ozet.mjs unit|integration|e2e|ai-agent|teslim')
   process.exit(1)
 }
 const markdown = stage().join('\n') + '\n'

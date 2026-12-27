@@ -28,6 +28,7 @@ Askeri, sade, yüksek kontrastlı; gereksiz animasyon yok. Renkler `frontend/src
 docker compose up -d db                   # geliştirme: yalnızca PostgreSQL (localhost:5433)
 docker compose up --build                 # tam uygulama container'da (8080 portunu tutar)
 node scripts/izlenebilirlik.mjs           # docs/izlenebilirlik.md'yi yeniden üretir
+powershell -ExecutionPolicy Bypass -File scripts\teslim-paketi.ps1   # teslim\CAS-FMS-<tarih>.zip (commit'li dosyalar + raporlar; -Deneme: commit'siz deneme)
 
 # E2E ortamı (app 8081, db 5434, ayrı volume; geliştirme ortamına dokunmaz)
 docker compose -p casfms-e2e -f docker-compose.yml -f docker-compose.e2e.yml up -d --build --wait

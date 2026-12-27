@@ -1,0 +1,8 @@
+# Hazır imajla çalıştırma: uygulama derlenmez, GitHub Container Registry'den indirilir.
+# docker-compose.yml'in üzerine eklenir, tek başına kullanılmaz:
+#   docker compose -f docker-compose.yml -f docker-compose.ghcr.yml up
+services:
+  app:
+    build: !reset null
+    image: ghcr.io/baki187/cas-fms-web:latest
+    pull_policy: always   # latest değişmiş olabilir
