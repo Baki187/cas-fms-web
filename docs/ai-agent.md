@@ -80,6 +80,14 @@ Zayıf test gerekçesiyle bir kez geri gönderilir; yine zayıfsa reddedilir. So
 
 **Sınırı:** Denetim doğrulamanın varlığına bakar, doğruluğuna değil. Beklenen değerin anlamlı olup olmadığına ve test adının içerikle uyuşmasına insan karar verir.
 
+### Olası totoloji uyarısı
+
+`when(mock.x()).thenReturn(V)` yazıp yalnızca V'yi (veya V'nin bir parçasını) doğrulayan test, kodu değil taklidi test ediyor olabilir. `TautologyCheck` böyle başarı testlerini raporda "Dikkat: Olası totoloji" diye işaretler. **Test reddedilmez**, modele geri gönderilmez; kararı insan verir.
+
+Şunlardan biri varsa uyarı yazılmaz: V'de geçmeyen bir beklenen değer, `verify`, beklenen hata (`assertThatThrownBy`, `assertThrows`), doğrulama yapan yardımcı metot.
+
+**Sınırı:** Değerler adlarına ve yazılışlarına göre izlenir. Taklitten gelen nesneyi DTO'ya çeviren kodun testi de işaretlenebilir; bu test yine de anlamlı olabilir. Taklit `@BeforeEach` içinde veya yardımcı metotta kurulduysa uyarı çıkmaz.
+
 ### İnsan incelemesi
 
 Kararlar `agent-report.md` içinde "İnsan incelemesi" bölümüne (tarih, hedef, karar, gerekçe) ve `history.md` sonuna yazılır. Kabul edilen test elle değiştirildiyse raporda açıkça belirtilir.

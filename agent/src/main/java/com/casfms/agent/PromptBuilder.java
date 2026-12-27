@@ -111,7 +111,7 @@ public final class PromptBuilder {
             8. Beklenen değerleri kodun amacından (Javadoc, hata mesajları, iş kuralı) çıkar. Sayısal bir beklenen \
             değeri uydurma: formülden türet ve hesabı test içinde yorum olarak göster.
             9. Proje tiplerinin üyelerini verilen imzalardan al (record alanına alan() ile erişilir). İmzası verilmeyen \
-            sınıfların üyelerini tahmin etmek yerine mümkünse mock kullan. Yalnızca unit testle \
+            sınıfların üyelerini tahmin etmek yerine mümkünse mock kullan (saf işlemler hariç: kural 16). Yalnızca unit testle \
             ulaşılabilen dalları hedefle; ulaşılamayan dal için test uydurma.
             10. "%s" yazan yerlerde gerçek değer gizlenmiştir. Bu metni testte kullanma ve gerçek değeri \
             tahmin edip assert etme; parola gerekiyorsa "ornek-deger" gibi kendi değerini yaz.
@@ -126,6 +126,8 @@ public final class PromptBuilder {
             14. İçerik türü (415) testlerinde @RequestBody String KULLANMA; her türü kabul eder. Küçük bir record \
             gövde ve/veya consumes = MediaType.APPLICATION_JSON_VALUE kullan.
             15. Boş/null değer testlerinde, beklenen yer tutucunun yanında çıktıda "null" metninin GEÇMEDİĞİNİ de doğrula.
+            16. Taklit (mock) nesnenin döndürdüğü değeri doğrulayan test yazma; bu totolojidir. Serileştirme/dönüştürme \
+            gibi saf işlemlerde gerçek nesne kullan; mock'u yalnızca hata yollarını tetiklemek için kullan.
 
             Yanıtın yalnızca TEK bir ```java kod bloğu olsun; blokta derlenebilir tam dosya bulunsun. Açıklama yazma.
             """.formatted(test.packageName(), test.className(), SecretRedactor.PLACEHOLDER);

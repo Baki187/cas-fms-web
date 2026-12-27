@@ -53,6 +53,8 @@ class PromptBuilderTest {
         assertTrue(prompt.system().contains("standaloneSetup"));
         assertTrue(prompt.system().contains("@RequestBody String KULLANMA"));
         assertTrue(prompt.system().contains("\"null\" metninin GEÇMEDİĞİNİ"));
+        assertTrue(prompt.system().contains("16. Taklit (mock) nesnenin döndürdüğü değeri doğrulayan test yazma; bu totolojidir. "
+            + "Serileştirme/dönüştürme gibi saf işlemlerde gerçek nesne kullan; mock'u yalnızca hata yollarını tetiklemek için kullan."));
     }
 
     @Test

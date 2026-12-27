@@ -19,6 +19,24 @@
 | `RoutePlanner` | eklendi | 2 | 2 | 0 | %98,00 → %100,00 | %88,46 → %96,15 |
 | `RoutePathJson` | eklendi | 1 | 5 | 0 | %44,44 → %100,00 | %50,00 → %100,00 |
 
+## İnsan incelemesi
+
+[PR #1](https://github.com/Baki187/cas-fms-web/pull/1) birleştirildikten sonra yapıldı.
+
+| Tarih | Hedef | Karar | Gerekçe |
+|---|---|---|---|
+| 2026-12-27 | `RoutePlanner` | **KABUL** | Yalnızca girdi doğrulamasını test ediyor; rota hesabına dokunmuyor. |
+| 2026-12-27 | `RoutePathJson` | **KISMEN KABUL, elle güçlendirildi** | Hata ve boş girdi testleri iyi. `shouldWriteLegsSuccessfully` ve `shouldReadJsonSuccessfully` totoloji: `ObjectMapper` taklit edilmiş, taklidin döndürdüğü değer doğrulanıyordu; gerçek serileştirme hiç test edilmiyordu. |
+| 2026-12-27 | `UserAdminService` (2026-12-26 çalıştırmasından) | **Yeniden incelendi, elle güçlendirildi** | `inactiveSuperAdminCanBeSuspendedWithoutCheckingLastOne` 2026-12-26'da incelenmeden kabul edilmişti; totoloji denetimi yakaladı. Kullanıcı baştan pasifti ve test yalnızca yine pasif olduğuna bakıyordu: servis yanlış davransa da geçerdi. |
+
+> **Elle değişiklik:** `RoutePathJsonAiGenTest.java` agent'ın ürettiği hâliyle değildir. İki totoloji testi, Spring'in yapılandırmasıyla kurulan gerçek `ObjectMapper` kullanan gidiş-dönüş testleriyle değiştirildi: `writtenLegsAreReadBackUnchanged` ve `documentedJsonIsReadAndWrittenBackUnchanged`. Diğer üç test aynen kaldı. Yeni testler uygulama kodu değişmeden geçti.
+
+> **Elle değişiklik:** `UserAdminServiceAiGenTest.inactiveSuperAdminCanBeSuspendedWithoutCheckingLastOne` artık son aktif süper yönetici sorgusunun, denetim kaydının ve oturum sonlandırmanın hiç çağrılmadığını `verify(..., never())` ile doğruluyor; `@DisplayName` buna göre düzeltildi. Servis kodunun bir kopyasında `changeStatus` içindeki `if (target.isActive() != active)` koşulu kaldırılınca test kırıldı (beklenmeyen denetim kaydı). Yalnızca `checkNotLastSuperAdmin` içindeki `isActive()` koşulu kaldırılınca kırılmadı: bu senaryoda akış oraya ulaşmıyor. Kullanıcı aktifken kontrolün çağrıldığını `UserAdminServiceTest.lastSuperAdminCannotBeSuspended` zaten doğruluyor.
+
+> **Not (2026-12-27):** Koşul silme denemesi (mutasyon) korumasız bir koşul buldu; 2 test eklendi. Koşul: `checkNotLastSuperAdmin` içindeki `isActive()`. Elle yazılan testler (REQ-USER-05): `UserAdminServiceTest.suspendedSuperAdminCanBeActivated` ve `suspendedSuperAdminCanBeDemoted`. Koşul servisin bir kopyasında silinince ikisi de kırıldı.
+
+İncelemeden sonra `mvnw verify` yeniden çalıştırıldı: geçti (256 unit, 166 integration testi). Genel kapsam: satır %98,23 (değişmedi), dal %93,46 → %93,67.
+
 ## Hedefler
 
 ### com.casfms.route.RoutePlanner

@@ -10,10 +10,10 @@
 | Toplam REQ (kapsam içi) | 62 |
 | Testli REQ | 62 |
 | Testsiz REQ | 0 |
-| Unit test | 164 |
+| Unit test | 173 |
 | Integration test | 108 |
 | E2E test | 39 |
-| REQ etiketi taşımayan test | 34 |
+| REQ etiketi taşımayan test | 41 |
 
 Sayılar **test metodu** sayısıdır. Parametreli bir test burada 1 sayılır; Maven çıktısında her parametre ayrı test
 göründüğü için oradaki toplam daha yüksektir. Birden çok REQ doğrulayan test, her birinin satırında sayılır.
@@ -35,7 +35,7 @@ Yok.
 | REQ-USER-02 | ADMIN kullanıcının rolünü değiştirir. | 6 | AdminUpdateIT, AdminUserIT, SessionTerminationIT, UserAdminServiceTest, UserManagementE2ETest |
 | REQ-USER-03 | ADMIN kullanıcıyı askıya alır / yeniden etkinleştirir. | 5 | AdminUpdateIT, AdminUserIT, SessionTerminationIT, SuperAdminIT, UserAdminServiceTest |
 | REQ-USER-04 | ADMIN yalnızca PLANNER ve PILOT kullanıcılarını yönetebilir (ekleme, rol değiştirme, askıya alma). ADMIN veya… | 8 | SuperAdminIT, UserManagementE2ETest, UserPermissionPolicyTest |
-| REQ-USER-05 | Sistemde her zaman en az bir aktif SUPER_ADMIN bulunur. Son aktif SUPER_ADMIN askıya alınamaz ve rolü düşürülemez. | 6 | SuperAdminIT, UserAdminServiceTest |
+| REQ-USER-05 | Sistemde her zaman en az bir aktif SUPER_ADMIN bulunur. Son aktif SUPER_ADMIN askıya alınamaz ve rolü düşürülemez. | 8 | SuperAdminIT, UserAdminServiceTest |
 | REQ-USER-06 | Kullanıcı kendi parolasını değiştirir: mevcut parola doğru olmalı, yeni parola en az 8 karakter olmalı ve mevcut… | 10 | AccountE2ETest, PasswordChangeRequestValidationTest, ProfileIT, ProfileServiceTest |
 | REQ-INV-01 | ADMIN mühimmat ekler/günceller/siler: ad, kategori (BOMB, POD, COUNTERMEASURE, OTHER), ağırlık (lbs), drag index, 3D… | 6 | AdminInventoryIT, InventoryE2ETest, MunitionRequestValidationTest, MunitionServiceTest |
 | REQ-INV-02 | ADMIN mühimmatın hangi istasyonlara takılabileceğini (uyumluluk) tanımlar. | 2 | AdminInventoryIT, SeedDataIT |

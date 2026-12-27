@@ -3,6 +3,7 @@ package com.casfms.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -182,6 +183,49 @@ class UserAdminServiceTest {
         service.changeRole(9L, Role.ADMIN, SUPER_ADMIN);
 
         assertThat(target.getRole()).isEqualTo(Role.ADMIN);
+        verify(auditLogRepository).save(any());
+    }
+
+    /**
+     * Hedef (id 9) askıdaki bir SUPER_ADMIN'dir; sistemdeki tek aktif SUPER_ADMIN işlemi yapandır.
+     * Sorgu lenient: doğru kodda hiç çağrılmaz, kontrol yanlışlıkla yapılırsa gerçekteki gibi 1 kişi döner.
+     */
+    private User suspendedSuperAdminTarget() {
+        User target = user("900002", Role.SUPER_ADMIN);
+        target.setActive(false);
+        User actor = user(SUPER_ADMIN, Role.SUPER_ADMIN);
+        when(userRepository.findById(9L)).thenReturn(Optional.of(target));
+        when(userRepository.findByServiceNumber(SUPER_ADMIN)).thenReturn(Optional.of(actor));
+        lenient().when(userRepository.findByRoleAndActiveTrueOrderById(Role.SUPER_ADMIN)).thenReturn(List.of(actor));
+        return target;
+    }
+
+    @Test
+    @Tag("REQ-USER-05")
+    @DisplayName("REQ-USER-05: Tek aktif SUPER_ADMIN varken askıdaki SUPER_ADMIN etkinleştirilebilir")
+    void suspendedSuperAdminCanBeActivated() {
+        User target = suspendedSuperAdminTarget();
+
+        service.changeStatus(9L, true, SUPER_ADMIN);
+
+        // REQ-USER-05: "Sistemde her zaman en az bir aktif SUPER_ADMIN bulunur."
+        // Aktif sayısı 1 → 1 + 1 = 2 olur; kural ihlal edilmez, işleme izin verilir.
+        assertThat(target.isActive()).isTrue();
+        verify(auditLogRepository).save(any());
+    }
+
+    @Test
+    @Tag("REQ-USER-05")
+    @DisplayName("REQ-USER-05: Tek aktif SUPER_ADMIN varken askıdaki SUPER_ADMIN'in rolü düşürülebilir")
+    void suspendedSuperAdminCanBeDemoted() {
+        User target = suspendedSuperAdminTarget();
+
+        service.changeRole(9L, Role.ADMIN, SUPER_ADMIN);
+
+        // REQ-USER-05: "Son aktif SUPER_ADMIN ... rolü düşürülemez."
+        // Hedef aktif değil, yani son aktif SUPER_ADMIN o değil; aktif sayısı 1 → 1 kalır, işleme izin verilir.
+        assertThat(target.getRole()).isEqualTo(Role.ADMIN);
+        assertThat(target.isActive()).isFalse();
         verify(auditLogRepository).save(any());
     }
 }

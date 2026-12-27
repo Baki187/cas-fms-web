@@ -12,3 +12,6 @@ Her çalıştırma sona bir satır ekler; eski satırlar değiştirilmez.
 | 2026-12-26 19:43 | gemini-3.5-flash-lite | 3 | 7 (2 sınıf) | %97,76 → %97,83 | %90,93 → %92,41 |
 | 2026-12-26 19:54 | insan incelemesi | 3 | 0 (2 sınıf kabul: KneeboardPdfGenerator elle güçlendirildi, UserAdminService; HttpWeatherClient güvenlik reddi onaylandı) | %97,83 → %97,83 | %92,41 → %92,41 |
 | 2026-12-27 09:11 | gemini-3.5-flash-lite | 2 | 7 (2 sınıf) | %97,83 → %98,23 | %92,62 → %93,46 |
+| 2026-12-27 | insan incelemesi (PR #1) | 2 | 0 (2 sınıf: RoutePlanner kabul; RoutePathJson kısmen kabul, 2 totoloji testi elle gidiş-dönüş testine çevrildi) | %98,23 → %98,23 | %93,46 → %93,46 |
+| 2026-12-27 | insan incelemesi (totoloji uyarısı) | 1 | 0 (UserAdminService: 2026-12-26'da incelenmeden kabul edilen 1 test elle güçlendirildi) | %98,23 → %98,23 | %93,46 → %93,46 |
+| 2026-12-27 | insan incelemesi (koşul silme denemesi) | 1 | 0 (UserAdminService: korumasız koşul için UserAdminServiceTest'e elle 2 test yazıldı) | %98,23 → %98,23 | %93,46 → %93,67 |

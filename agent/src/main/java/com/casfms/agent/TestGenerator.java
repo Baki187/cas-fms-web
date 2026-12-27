@@ -112,7 +112,7 @@ public final class TestGenerator {
                     attempts.add(new Attempt(number, label, lastProblem));
                     if (passed && !isWeak) {
                         return new TargetResult(target, Outcome.ADDED, "", test.path(), null, result.testCount(),
-                            List.of(), attempts, requests, notes(target, attempts));
+                            List.of(), attempts, requests, notes(target, attempts, lastCode));
                     }
                     if (passed && weakReported) {
                         return finish(target, Outcome.REJECTED, STILL_WEAK, test, lastCode, attempts, requests);
@@ -145,7 +145,7 @@ public final class TestGenerator {
             if (rest.kind() == Kind.PASSED) {
                 String file = files.saveRejected(test, separatedFile(split.get(), lastResult), timestamp + "-ayrilan");
                 return new TargetResult(target, Outcome.ADDED, "", test.path(), file, rest.testCount(),
-                    split.get().names(), attempts, requests, notes(target, attempts));
+                    split.get().names(), attempts, requests, notes(target, attempts, split.get().kept()));
             }
             afterSplit = "; geçmeyen metotlar ayrılınca kalanlar da geçmedi (" + rest.kind().label + ")";
         }
@@ -194,7 +194,7 @@ public final class TestGenerator {
     }
 
     /** Eklenen testte insanın özellikle bakması gereken durumlar. */
-    private static List<String> notes(ClassCoverage target, List<Attempt> attempts) {
+    private static List<String> notes(ClassCoverage target, List<Attempt> attempts, String code) {
         List<String> notes = new ArrayList<>();
         if (attempts.stream().anyMatch(a -> a.result().startsWith(Kind.ASSERTION_FAILED.label))) {
             notes.add("Önceki bir denemede assert başarısız oldu. Model beklenen değeri koda uydurmuş olabilir; "
@@ -202,6 +202,11 @@ public final class TestGenerator {
         }
         if (target.packageName().matches("com\\.casfms\\.(calc|route)(\\..*)?")) {
             notes.add("Hesaplama/rota testi: beklenen değerleri Baki onaylamalı (test oracle kuralı).");
+        }
+        List<String> suspects = TautologyCheck.suspects(code);
+        if (!suspects.isEmpty()) {
+            notes.add("Olası totoloji: " + String.join(", ", suspects) + ". Beklenen değerlerin hepsi taklidin (mock) "
+                + "döndürdüğü değerden geliyor; test gerçek davranışı doğrulamıyor olabilir.");
         }
         return notes;
     }

@@ -25,15 +25,15 @@ import com.sun.source.util.TreeScanner;
  * null değil / HTTP durum kodu kontrolü) @Test metodu veya düzeltmede doğrulama sayısı azalmış sınıf.
  *
  * Doğrulama = AssertJ zincirindeki her kontrol, JUnit assertX, MockMvc andExpect, Mockito verify. Sınıfın kendi
- * yardımcı metotlarındaki doğrulamalar onları çağıran teste sayılır.
+ * yardımcı metotlarındaki doğrulamalar onları çağıran teste sayılır. Reddetmeyen totoloji uyarısı: {@link TautologyCheck}.
  */
 final class WeakTestCheck {
 
     /** AssertJ'de kendisi bir şey doğrulamayan halkalar. */
-    private static final Set<String> NAVIGATION = Set.of("as", "describedAs", "withFailMessage", "overridingErrorMessage",
+    static final Set<String> NAVIGATION = Set.of("as", "describedAs", "withFailMessage", "overridingErrorMessage",
         "extracting", "asInstanceOf", "asString", "first", "last", "element", "singleElement", "size", "satisfies",
         "usingRecursiveComparison", "usingComparator", "ignoringFields", "withStrictTypeChecking", "and");
-    private static final Set<String> NOT_NULL = Set.of("isNotNull", "assertNotNull", "exists", "isNotEmpty", "notNullValue");
+    static final Set<String> NOT_NULL = Set.of("isNotNull", "assertNotNull", "exists", "isNotEmpty", "notNullValue");
 
     /** Metot başına: toplam ve içerik doğrulaması sayısı, sınıf içinde çağırdığı metotlar. */
     private static final class Checks {
@@ -195,13 +195,13 @@ final class WeakTestCheck {
         return type.toString().matches("([\\w.]+\\.)?HttpStatus(Code)?");
     }
 
-    private static String nameOf(MethodInvocationTree call) {
+    static String nameOf(MethodInvocationTree call) {
         return call.getMethodSelect() instanceof MemberSelectTree select ? select.getIdentifier().toString()
             : call.getMethodSelect().toString();
     }
 
     /** a(x).b().c() → a(x) */
-    private static MethodInvocationTree rootOf(MethodInvocationTree call) {
+    static MethodInvocationTree rootOf(MethodInvocationTree call) {
         MethodInvocationTree root = call;
         while (root.getMethodSelect() instanceof MemberSelectTree select
                 && select.getExpression() instanceof MethodInvocationTree receiver) {

@@ -179,6 +179,23 @@ class TestGeneratorTest {
     }
 
     @Test
+    @DisplayName("Olası totoloji reddedilmez: test ilk denemede eklenir, uyarı rapora yazılır")
+    void possibleTautologyIsOnlyReported() throws Exception {
+        results.add(new Result(Kind.PASSED, 1, ""));
+        String code = GOOD_CODE.replace("assertEquals(3, 1 + 2);",
+            "when(repository.count()).thenReturn(3L);\n        assertEquals(3L, service.count());");
+
+        TargetResult result = generate(block(code));
+
+        assertEquals(Outcome.ADDED, result.outcome());
+        assertEquals(1, conversations.size());
+        assertTrue(files.exists(TEST_FILE));
+        Coverage coverage = new Coverage(new Counts(1, 10, 1, 10), Map.of(), Map.of());
+        RunReport report = new RunReport("tarih", "model", 0, List.of(), List.of(result), null, coverage, null);
+        assertTrue(ReportWriter.markdown(report).contains("**Dikkat: Olası totoloji: adds."));
+    }
+
+    @Test
     @DisplayName("Uyarıya rağmen zayıf kalan test reddedilir")
     void stillWeakTestIsRejected() throws Exception {
         results.add(new Result(Kind.PASSED, 1, ""));

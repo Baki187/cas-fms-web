@@ -3,6 +3,7 @@ package com.casfms.aigen.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -93,7 +94,7 @@ class UserAdminServiceAiGenTest {
     }
 
     @Test
-    @DisplayName("Aktif olmayan SUPER_ADMIN askıya alınmaya çalışıldığında checkNotLastSuperAdmin içinde aktiflik dalına girilmez")
+    @DisplayName("Zaten pasif SUPER_ADMIN askıya alınırken son aktif süper yönetici sorgusu, denetim kaydı ve oturum sonlandırma çağrılmaz")
     void inactiveSuperAdminCanBeSuspendedWithoutCheckingLastOne() {
         User target = user("900005", Role.SUPER_ADMIN);
         target.setId(7L);
@@ -104,5 +105,8 @@ class UserAdminServiceAiGenTest {
         service.changeStatus(7L, false, SUPER_ADMIN);
 
         assertThat(target.isActive()).isFalse();
+        verify(userRepository, never()).findByRoleAndActiveTrueOrderById(any());
+        verify(auditLogRepository, never()).save(any()); // durum değişmediği için kayıt da yok
+        verify(sessionService, never()).terminateAll(any());
     }
 }
