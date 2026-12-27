@@ -11,23 +11,33 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import com.casfms.agent.Coverage.ClassCoverage;
 import com.casfms.agent.PromptBuilder.Prompt;
 import com.casfms.agent.TargetSelector.Selection;
+import com.casfms.agent.TargetSelector.Skipped;
 
 /**
  * AI Agent: JaCoCo raporundan kapsanmamış kodu bulur, testini Gemini'ye yazdırır, dener ve sonucu raporlar.
  *
- * <pre>java -jar agent.jar [--max-targets N] [--dry-run | --ping]</pre>
+ * <pre>java -jar agent.jar [--max-targets N] [--retry-rejected] [--dry-run | --ping]</pre>
  *
- * Çıkış kodu: 0 tamamlandı, 1 başlatılamadı (eksik girdi veya anahtar) veya --ping başarısız, 2 sondaki "mvnw verify" kaldı.
+ * Çıkış kodu (pipeline buna göre karar verir):
+ * 0 tamamlandı,
+ * 1 hata: eksik girdi, geçersiz anahtar veya model, sondaki "mvnw verify" kaldı, --ping başarısız, beklenmeyen hata,
+ * 2 Gemini'ye ulaşılamadı (kota, sunucu hatası, zaman aşımı); o ana kadar eklenen testler geçerlidir.
  */
 public final class AgentRunner {
 
-    static final String DEFAULT_MODEL = "gemini-3.8-flash";
+    static final String DEFAULT_MODEL = "gemini-3.5-flash-lite";
+    static final String DEFAULT_FALLBACK_MODEL = "gemini-3.1-flash-lite";
     static final int DEFAULT_MAX_TARGETS = 3;
+    static final int EXIT_OK = 0;
+    static final int EXIT_ERROR = 1;
+    static final int EXIT_LLM_UNREACHABLE = 2;
     private static final Consumer<String> PROGRESS = message -> System.out.println("  " + message);
 
     private AgentRunner() {
@@ -40,16 +50,18 @@ public final class AgentRunner {
         }
     }
 
-    record Options(int maxTargets, boolean dryRun, boolean ping) {
+    record Options(int maxTargets, boolean dryRun, boolean ping, boolean retryRejected) {
 
         static Options parse(String... args) throws UsageException {
             int maxTargets = DEFAULT_MAX_TARGETS;
             boolean dryRun = false;
             boolean ping = false;
+            boolean retryRejected = false;
             for (int i = 0; i < args.length; i++) {
                 switch (args[i]) {
                     case "--dry-run" -> dryRun = true;
                     case "--ping" -> ping = true;
+                    case "--retry-rejected" -> retryRejected = true;
                     case "--max-targets" -> {
                         String value = ++i < args.length ? args[i] : "";
                         if (!value.matches("[1-9]\\d{0,2}")) {
@@ -58,13 +70,13 @@ public final class AgentRunner {
                         maxTargets = Integer.parseInt(value);
                     }
                     default -> throw new UsageException("Bilinmeyen seçenek: " + args[i]
-                        + "\nKullanım: java -jar agent.jar [--max-targets N] [--dry-run | --ping]");
+                        + "\nKullanım: java -jar agent.jar [--max-targets N] [--retry-rejected] [--dry-run | --ping]");
                 }
             }
             if (dryRun && ping) {
                 throw new UsageException("--dry-run ve --ping birlikte kullanılamaz");
             }
-            return new Options(maxTargets, dryRun, ping);
+            return new Options(maxTargets, dryRun, ping, retryRejected);
         }
     }
 
@@ -74,7 +86,7 @@ public final class AgentRunner {
             Options options = Options.parse(args);
             if (options.ping()) {
                 // Tekrar denenmez: bağlantı sorunu hemen görünsün
-                exitCode = ping(createClient(System.getenv(), List.of()), model(System.getenv()));
+                exitCode = ping(createClient(System.getenv(), model(System.getenv()), List.of()), model(System.getenv()));
             } else {
                 Path root = ProjectFiles.findRoot(Path.of(""))
                     .orElseThrow(() -> new UsageException("Repo kökü bulunamadı; komutu proje klasöründe çalıştırın"));
@@ -82,7 +94,7 @@ public final class AgentRunner {
             }
         } catch (UsageException ex) {
             System.err.println(ex.getMessage());
-            exitCode = 1;
+            exitCode = EXIT_ERROR;
         }
         System.exit(exitCode);
     }
@@ -95,10 +107,10 @@ public final class AgentRunner {
             String reply = llm.generate("Kısa ve Türkçe yanıt ver.",
                 List.of(new LlmClient.Message(false, "Bağlantı denemesi: tek cümleyle merhaba de.")));
             System.out.printf("Cevap: %s%nSüre: %.1f sn%n", reply.strip(), (System.nanoTime() - start) / 1e9);
-            return 0;
+            return EXIT_OK;
         } catch (LlmClient.LlmException ex) {
             System.out.printf("BAŞARISIZ: %s%nSüre: %.1f sn%n", ex.getMessage(), (System.nanoTime() - start) / 1e9);
-            return 1;
+            return EXIT_ERROR;
         }
     }
 
@@ -114,13 +126,20 @@ public final class AgentRunner {
         return valueOr(env.get("GEMINI_MODEL"), DEFAULT_MODEL);
     }
 
-    private static LlmClient createClient(Map<String, String> env, List<Duration> backoff) throws UsageException {
+    private static FallbackClient createClientWithFallback(Map<String, String> env) throws UsageException {
+        String fallback = valueOr(env.get("GEMINI_FALLBACK_MODEL"), DEFAULT_FALLBACK_MODEL);
+        return new FallbackClient(createClient(env, model(env), GeminiClient.BACKOFF), model(env),
+            createClient(env, fallback, GeminiClient.BACKOFF), fallback, PROGRESS);
+    }
+
+    private static LlmClient createClient(Map<String, String> env, String model, List<Duration> backoff)
+            throws UsageException {
         String apiKey = valueOr(env.get("GEMINI_API_KEY"), "");
         if (apiKey.isEmpty()) {
             throw new UsageException("GEMINI_API_KEY ortam değişkeni tanımlı değil (anahtarsız deneme: --dry-run)");
         }
         try {
-            return new GeminiClient(GeminiClient.GOOGLE, apiKey, model(env), timeout(env), backoff, PROGRESS);
+            return new GeminiClient(GeminiClient.GOOGLE, apiKey, model, timeout(env), backoff, PROGRESS);
         } catch (IllegalArgumentException ex) {
             throw new UsageException(ex.getMessage());
         }
@@ -134,20 +153,23 @@ public final class AgentRunner {
         }
         Coverage before = readCoverage(files);
         Integer untested = files.untestedRequirements();
-        Selection selection = TargetSelector.select(before, options.maxTargets(), files::obstacle);
+        Selection selection = TargetSelector.select(before, options.maxTargets(),
+            target -> files.obstacle(target)
+                .or(() -> options.retryRejected() ? Optional.empty() : files.previousRejection(target)));
         printAnalysis(before, untested, selection);
 
         if (options.dryRun()) {
             writePrompts(files, selection.targets());
-            return 0;
+            return EXIT_OK;
         }
 
-        LlmClient llm = createClient(env, GeminiClient.BACKOFF);
-        return generateAndReport(files, llm, new MavenRunner(files), model(env), before, untested, selection);
+        FallbackClient llm = createClientWithFallback(env);
+        return generateAndReport(files, llm, new MavenRunner(files), llm::usedModels, before, untested, selection);
     }
 
-    static int generateAndReport(ProjectFiles files, LlmClient llm, TestRunner runner, String model, Coverage before,
-                                 Integer untested, Selection selection) throws IOException, InterruptedException {
+    /** @param model kullanılan modelin adı; yedeğe geçilip geçilmediği üretimden sonra belli olur */
+    static int generateAndReport(ProjectFiles files, LlmClient llm, TestRunner runner, Supplier<String> model,
+                                 Coverage before, Integer untested, Selection selection) throws IOException, InterruptedException {
         LocalDateTime now = LocalDateTime.now();
         Thread cleanup = new Thread(() -> discardQuietly(files)); // Ctrl+C: yarım kalan test kod tabanında kalmasın
         Runtime.getRuntime().addShutdownHook(cleanup);
@@ -155,7 +177,13 @@ public final class AgentRunner {
         TestGenerator generator = new TestGenerator(files, llm, runner,
             now.format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")), PROGRESS);
         List<TargetResult> results = new ArrayList<>();
+        List<Skipped> skipped = new ArrayList<>(selection.skipped());
+        TargetResult.Outcome stopped = null;
         for (ClassCoverage target : selection.targets()) {
+            if (stopped != null) {
+                skipped.add(new Skipped(target.fullName(), "önceki hedefte Gemini yanıt vermediği için denenmedi"));
+                continue;
+            }
             System.out.println("\n" + target.fullName() + ":");
             TargetResult result = generator.generate(target);
             results.add(result);
@@ -163,6 +191,9 @@ public final class AgentRunner {
                 + (result.reason().isEmpty() ? "" : " (" + result.reason() + ")")
                 + (result.separated().isEmpty() ? "" : ", " + result.testCount() + " metot eklendi, "
                     + result.separated().size() + " metot ayrıldı: " + String.join(", ", result.separated())));
+            if (result.outcome().stopsRun()) {
+                stopped = result.outcome();
+            }
         }
 
         TestRunner.VerifyResult verify = null;
@@ -172,8 +203,8 @@ public final class AgentRunner {
             verify = runner.verify();
             after = verify.coverageMeasured() ? readCoverage(files) : null;
         }
-        RunReport report = new RunReport(now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")), model, untested,
-            selection.skipped(), results, verify, before, after);
+        RunReport report = new RunReport(now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")), model.get(), untested,
+            skipped, results, verify, before, after);
         new ReportWriter(files.reports()).write(report);
         Runtime.getRuntime().removeShutdownHook(cleanup);
 
@@ -181,7 +212,10 @@ public final class AgentRunner {
             : "mvnw verify: " + (verify.passed() ? "geçti" : "KALDI\n" + verify.details()));
         System.out.println("Eklenen test: " + report.addedTests() + " (" + report.addedClasses() + " sınıf)");
         System.out.println("Rapor: " + files.reports().resolve("agent-report.md"));
-        return verify == null || verify.passed() ? 0 : 2;
+        if (stopped == TargetResult.Outcome.REFUSED || (verify != null && !verify.passed())) {
+            return EXIT_ERROR;
+        }
+        return stopped == TargetResult.Outcome.UNREACHABLE ? EXIT_LLM_UNREACHABLE : EXIT_OK;
     }
 
     private static Coverage readCoverage(ProjectFiles files) throws IOException {

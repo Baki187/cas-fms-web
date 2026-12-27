@@ -26,12 +26,27 @@ public record TargetResult(ClassCoverage target, Outcome outcome, String reason,
         REJECTED("reddedildi"),
         SECURITY_REJECTED("güvenlik nedeniyle reddedildi"),
         POSSIBLE_BUG("OLASI HATA — insan incelemeli"),
-        NO_REPLY("üretilemedi (Gemini yanıtı alınamadı)");
+        NO_REPLY("üretilemedi (Gemini yanıtı kullanılamadı)"),
+        UNREACHABLE("üretilemedi (Gemini'ye ulaşılamadı)"),
+        REFUSED("üretilemedi (Gemini isteği reddetti)");
 
         public final String label;
 
         Outcome(String label) {
             this.label = label;
+        }
+
+        static Outcome of(LlmClient.Problem problem) {
+            return switch (problem) {
+                case UNAVAILABLE, QUOTA -> UNREACHABLE;
+                case REFUSED -> REFUSED;
+                case BAD_REPLY -> NO_REPLY;
+            };
+        }
+
+        /** Gemini'nin kendisi yanıt vermedi: sonraki hedefler de aynı hatayı alır. */
+        boolean stopsRun() {
+            return this == UNREACHABLE || this == REFUSED;
         }
     }
 

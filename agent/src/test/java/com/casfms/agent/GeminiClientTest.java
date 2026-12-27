@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Test;
 
 import com.casfms.agent.LlmClient.LlmException;
 import com.casfms.agent.LlmClient.Message;
+import com.casfms.agent.LlmClient.Problem;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
@@ -144,6 +145,7 @@ class GeminiClientTest {
         LlmException error = assertThrows(LlmException.class, this::generate);
 
         assertEquals(3, received.size());
+        assertEquals(Problem.QUOTA, error.problem());
         assertTrue(error.getMessage().contains("429"));
         assertFalse(error.getMessage().contains(KEY));
     }
@@ -162,6 +164,7 @@ class GeminiClientTest {
         replies.add(new Reply(400, "{\"error\":{\"message\":\"API key not valid\"}}"));
 
         LlmException error = assertThrows(LlmException.class, this::generate);
+        assertEquals(Problem.REFUSED, error.problem());
         assertTrue(error.getMessage().contains("API key not valid"));
         assertEquals(1, received.size());
     }
@@ -182,10 +185,28 @@ class GeminiClientTest {
     }
 
     @Test
+    @DisplayName("Sürekli 503: 3 denemeden sonra 'ulaşılamadı' sayılır")
+    void serverErrorIsUnavailable() {
+        for (int i = 0; i < 3; i++) {
+            replies.add(new Reply(503, "{\"error\":{\"message\":\"overloaded\"}}"));
+        }
+        assertEquals(Problem.UNAVAILABLE, assertThrows(LlmException.class, this::generate).problem());
+        assertEquals(3, received.size());
+    }
+
+    @Test
+    @DisplayName("Sunucuya bağlanılamazsa 'ulaşılamadı' sayılır")
+    void connectionErrorIsUnavailable() {
+        server.stop(0);
+        assertEquals(Problem.UNAVAILABLE, assertThrows(LlmException.class, this::generate).problem());
+    }
+
+    @Test
     @DisplayName("Zaman aşımı: 2 tekrardan sonra vazgeçilir")
     void timesOut() {
         LlmException error = assertThrows(LlmException.class,
             () -> client(Duration.ofMillis(500)).generate("k", List.of(new Message(false, "s"))));
+        assertEquals(Problem.UNAVAILABLE, error.problem());
         assertTrue(error.getMessage().contains("zaman aşımı"));
         assertTrue(error.getMessage().contains("3 deneme"));
         assertEquals(3, received.size());
@@ -197,7 +218,9 @@ class GeminiClientTest {
         replies.add(new Reply(200, OK.replace("STOP", "MAX_TOKENS")));
         replies.add(new Reply(200, "{\"promptFeedback\":{\"blockReason\":\"SAFETY\"}}"));
 
-        assertTrue(assertThrows(LlmException.class, this::generate).getMessage().contains("MAX_TOKENS"));
+        LlmException error = assertThrows(LlmException.class, this::generate);
+        assertEquals(Problem.BAD_REPLY, error.problem());
+        assertTrue(error.getMessage().contains("MAX_TOKENS"));
         assertTrue(assertThrows(LlmException.class, this::generate).getMessage().contains("SAFETY"));
     }
 

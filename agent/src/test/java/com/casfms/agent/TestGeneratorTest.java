@@ -27,6 +27,7 @@ import com.casfms.agent.Coverage.ClassCoverage;
 import com.casfms.agent.Coverage.Counts;
 import com.casfms.agent.LlmClient.LlmException;
 import com.casfms.agent.LlmClient.Message;
+import com.casfms.agent.LlmClient.Problem;
 import com.casfms.agent.ProjectFiles.Target;
 import com.casfms.agent.TargetResult.Outcome;
 import com.casfms.agent.TargetSelector.Selection;
@@ -51,6 +52,7 @@ class TestGeneratorTest {
     private final List<List<Message>> conversations = new ArrayList<>();
     private final List<String> progress = new ArrayList<>();
     private int verifyCalls;
+    private boolean verifyPasses = true;
 
     private final TestRunner runner = new TestRunner() {
         @Override
@@ -64,7 +66,7 @@ class TestGeneratorTest {
         @Override
         public VerifyResult verify() {
             verifyCalls++;
-            return new VerifyResult(true, true, "");
+            return new VerifyResult(verifyPasses, true, "");
         }
     };
 
@@ -80,7 +82,7 @@ class TestGeneratorTest {
         LlmClient llm = (system, conversation) -> {
             conversations.add(List.copyOf(conversation));
             if (queue.isEmpty()) {
-                throw new LlmException("Gemini HTTP 429");
+                throw new LlmException(Problem.QUOTA, "Gemini HTTP 429");
             }
             return queue.remove();
         };
@@ -314,7 +316,7 @@ class TestGeneratorTest {
         Coverage before = new Coverage(new Counts(1, 9, 1, 3), Map.of("com.casfms.service", target.counts()),
             Map.of(target.fullName(), target));
 
-        AgentRunner.generateAndReport(files, (system, conversation) -> block(MIXED_CODE), runner, "model-x", before, null,
+        AgentRunner.generateAndReport(files, (system, conversation) -> block(MIXED_CODE), runner, () -> "model-x", before, null,
             new Selection(List.of(target), List.of()));
 
         assertEquals(1, verifyCalls);
@@ -375,7 +377,105 @@ class TestGeneratorTest {
     @Test
     @DisplayName("Gemini yanıt vermezse hedef üretilemedi olarak kaydedilir")
     void llmErrorIsRecorded() throws Exception {
-        assertEquals(Outcome.NO_REPLY, generate().outcome());
+        assertEquals(Outcome.UNREACHABLE, generate().outcome());
+    }
+
+    @Test
+    @DisplayName("Reddedilen sınıf hatırlanır; kod hiç gelmese de ret kaydı kalır")
+    void rejectionIsRemembered() throws Exception {
+        assertTrue(files.previousRejection(sampleService()).isEmpty());
+        String timestamped = "20261227-101500";
+        LlmClient noCode = (system, conversation) -> "kod yok";
+
+        TargetResult result = new TestGenerator(files, noCode, runner, timestamped, progress::add)
+            .generate(sampleService());
+
+        assertEquals(Outcome.REJECTED, result.outcome());
+        String reason = files.previousRejection(sampleService()).orElseThrow();
+        assertTrue(reason.startsWith("önceki ret nedeniyle atlandı"));
+        assertTrue(reason.contains("SampleServiceAiGenTest-20261227-101500.java"));
+    }
+
+    @Test
+    @DisplayName("Gemini yanıtı kesildiği için yarım kalan kod ve ayrılan metotlar ret sayılmaz")
+    void unfinishedOrSeparatedCodeIsNotRejection() throws Exception {
+        results.add(new Result(Kind.COMPILE_ERROR, 0, "hata"));
+        Deque<String> replies = new ArrayDeque<>(List.of(block(GOOD_CODE)));
+        LlmClient llm = (system, conversation) -> {
+            if (replies.isEmpty()) {
+                throw new LlmException(Problem.UNAVAILABLE, "Gemini HTTP 503");
+            }
+            return replies.remove();
+        };
+        TargetResult result = new TestGenerator(files, llm, runner, "20261227-101500", progress::add)
+            .generate(sampleService());
+        write(root, "agent/reports/rejected/SampleServiceAiGenTest-20261227-101500-ayrilan.java", "// not\n");
+        write(root, "agent/reports/rejected/BaskaSampleServiceAiGenTest-20261227-101500.java", "// not\n");
+
+        assertEquals("agent/reports/rejected/SampleServiceAiGenTest-20261227-101500-yarim.java", result.rejectedFile());
+        assertTrue(files.previousRejection(sampleService()).isEmpty());
+    }
+
+    private int run(LlmClient llm, ClassCoverage... targets) throws Exception {
+        Coverage before = new Coverage(new Counts(1, 9, 1, 3), Map.of(), Map.of());
+        return AgentRunner.generateAndReport(files, llm, runner, () -> "model-x", before, null,
+            new Selection(List.of(targets), List.of()));
+    }
+
+    private static LlmClient failing(Problem problem) {
+        return (system, conversation) -> {
+            throw new LlmException(problem, "hata");
+        };
+    }
+
+    @Test
+    @DisplayName("Çıkış kodu: ulaşılamadı 2, istek reddedildi 1, kullanılamayan yanıt 0")
+    void exitCodeDependsOnProblem() throws Exception {
+        assertEquals(2, run(failing(Problem.QUOTA), sampleService()));
+        assertEquals(2, run(failing(Problem.UNAVAILABLE), sampleService()));
+        assertEquals(1, run(failing(Problem.REFUSED), sampleService()));
+        assertEquals(0, run(failing(Problem.BAD_REPLY), sampleService()));
+    }
+
+    @Test
+    @DisplayName("Gemini'ye ulaşılamayınca kalan hedefler denenmez; önce eklenen test korunur, çıkış kodu 2")
+    void unreachableStopsRunButKeepsAddedTests() throws Exception {
+        write(root, "backend/src/main/java/com/casfms/service/Other.java", "public class Other {}\n");
+        ClassCoverage second = Fixtures.coverage("com.casfms.service", "Other", 1, 1);
+        ClassCoverage third = Fixtures.coverage("com.casfms.service", "Third", 1, 1);
+        results.add(new Result(Kind.PASSED, 1, ""));
+        int[] calls = {0};
+
+        int exitCode = run((system, conversation) -> {
+            if (++calls[0] > 1) {
+                throw new LlmException(Problem.UNAVAILABLE, "Gemini HTTP 503");
+            }
+            return block(GOOD_CODE);
+        }, sampleService(), second, third);
+
+        assertEquals(2, exitCode);
+        assertEquals(2, calls[0]);
+        assertEquals(1, verifyCalls);
+        assertTrue(files.exists(TEST_FILE));
+        JsonNode json = new ObjectMapper().readTree(files.reports().resolve("agent-report.json").toFile());
+        assertEquals("UNREACHABLE", json.at("/targets/1/outcome").asText());
+        assertEquals("com.casfms.service.Third", json.at("/skipped/0/className").asText());
+    }
+
+    @Test
+    @DisplayName("Sondaki verify kalırsa çıkış kodu 1: Gemini'ye ulaşılamamış olması hatayı gizlemez")
+    void failedVerifyIsError() throws Exception {
+        write(root, "backend/src/main/java/com/casfms/service/Other.java", "public class Other {}\n");
+        verifyPasses = false;
+        results.add(new Result(Kind.PASSED, 1, ""));
+        Deque<String> replies = new ArrayDeque<>(List.of(block(GOOD_CODE)));
+
+        assertEquals(1, run((system, conversation) -> {
+            if (replies.isEmpty()) {
+                throw new LlmException(Problem.UNAVAILABLE, "Gemini HTTP 503");
+            }
+            return replies.remove();
+        }, sampleService(), Fixtures.coverage("com.casfms.service", "Other", 1, 1)));
     }
 
     @Test
@@ -399,8 +499,8 @@ class TestGeneratorTest {
             Map.of(target.fullName(), target));
 
         int exitCode = AgentRunner.generateAndReport(files, (system, conversation) -> {
-            throw new LlmException("zaman aşımı");
-        }, runner, "model-x", before, null, new Selection(List.of(target), List.of()));
+            throw new LlmException(Problem.BAD_REPLY, "MAX_TOKENS");
+        }, runner, () -> "model-x", before, null, new Selection(List.of(target), List.of()));
 
         assertEquals(0, exitCode);
         assertEquals(0, verifyCalls);
@@ -424,7 +524,7 @@ class TestGeneratorTest {
             Files.deleteIfExists(root.resolve(TEST_FILE));
             results.add(new Result(Kind.PASSED, 5, ""));
             int exitCode = AgentRunner.generateAndReport(files, (system, conversation) -> block(GOOD_CODE), runner,
-                "model-x", before, files.untestedRequirements(), selection);
+                () -> "model-x", before, files.untestedRequirements(), selection);
             assertEquals(0, exitCode);
         }
 

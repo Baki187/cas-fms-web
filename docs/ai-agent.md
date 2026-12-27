@@ -1,8 +1,8 @@
 # AI Agent
 
-Agent, testlerin çalıştırmadığı kodu JaCoCo raporundan bulur, bu kod için Gemini'ye unit test yazdırır, testi dener ve geçerse kod tabanına ekler. Her çalıştırmanın kaydı `agent/reports/` altında kalır. Commit yapmaz: eklenen testleri insan okur ve commit'ler.
+Agent, testlerin çalıştırmadığı kodu JaCoCo raporundan bulur, bu kod için Gemini'ye unit test yazdırır, testi dener ve geçerse kod tabanına ekler. Her çalıştırmanın kaydı `agent/reports/` altında kalır. Commit yapmaz: yerelde eklenen testleri insan okur ve commit'ler, pipeline'da testler bir pull request olarak insan incelemesine sunulur.
 
-Şimdilik yerelde çalışır; pipeline'ın 5. aşamasına bağlanması sonraki adımdır.
+Pipeline'ın 5. aşamasında `main`'e her push'ta çalışır: [pipeline.md](pipeline.md#ai-agent).
 
 ## Akış
 
@@ -37,6 +37,7 @@ flowchart TD
 2. **Hedef seçimi.** Sınıflar kaçırılan dal, eşitlikte kaçırılan satır sayısına göre sıralanır; ilk 3'ü seçilir (`--max-targets`). `dto`, `config`, `aigen` paketleri ve `CasFmsApplication` hedef olamaz. Şunlar da atlanır ve raporda nedeniyle yazılır:
    - `public` olmayan sınıf: üretilen test başka pakette olduğu için ona erişemez.
    - Üretilmiş testi zaten olan sınıf: kabul edilmiş testin üzerine yazılmaz. Yeniden ürettirmek için `...AiGenTest.java` silinir.
+   - Üretilen testi daha önce reddedilen (güvenlik reddi, insan reddi ve OLASI HATA dahil) sınıf: "önceki ret nedeniyle atlandı". Kayıt `agent/reports/rejected/<Sınıf>AiGenTest-<zaman>.java` dosyasıdır; hangi çalıştırmadan kaldığı fark etmez. Yeniden denemek için `--retry-rejected`. `-ayrilan` (sınıfın kalanı eklendi) ve `-yarim` (Gemini yanıtı kesildi) ekli dosyalar ret sayılmaz.
 3. **Üretim.** Test `com.casfms.aigen.<alt paket>.<Sınıf>AiGenTest` adıyla istenir (örnek: `com.casfms.service` → `com.casfms.aigen.service`).
 4. **Güvenlik denetimi.** Aşağıda.
 5. **Deneme.** Yalnızca o test sınıfı çalıştırılır. Kalırsa kısaltılmış hata çıktısı geri gönderilir; ilk üretimden sonra en fazla 2 düzeltme istenir. Geçen test ayrıca zayıf test denetiminden geçer (aşağıda). Düzeltmeler bitince hâlâ geçmeyen metot varsa metot ayırma yapılır (aşağıda).
@@ -51,7 +52,9 @@ flowchart TD
 | güvenlik nedeniyle reddedildi | Yasaklı ifade bulundu; kod hiç derlenmedi |
 | eklendi, N metot ayrıldı | Geçen metotlar eklendi; geçmeyenler `rejected/` altında OLASI HATA olarak insan kararı bekliyor |
 | **OLASI HATA — insan incelemeli** | Sınıf eklenmedi: test çalıştı ama assert başarısız. Test mi yanlış, uygulama mı: kararı insan verir |
-| üretilemedi | Gemini yanıt vermedi (kota, zaman aşımı, geçersiz anahtar) |
+| üretilemedi (Gemini yanıtı kullanılamadı) | Yanıt yarım kaldı veya engellendi; sıradaki hedefe geçilir |
+| üretilemedi (Gemini'ye ulaşılamadı) | Kota, sunucu hatası, zaman aşımı veya bağlantı sorunu; kalan hedefler denenmez |
+| üretilemedi (Gemini isteği reddetti) | Geçersiz anahtar veya model; kalan hedefler denenmez |
 
 Eklenen bir testin daha önceki denemesinde assert başarısız olduysa rapor bunu **Dikkat** notuyla belirtir: model beklenen değeri koda uydurmuş olabilir. `calc` ve `route` testlerinde de beklenen değerleri Baki'nin onaylaması gerektiği yazılır.
 
@@ -81,7 +84,9 @@ Zayıf test gerekçesiyle bir kez geri gönderilir; yine zayıfsa reddedilir. So
 
 Kararlar `agent-report.md` içinde "İnsan incelemesi" bölümüne (tarih, hedef, karar, gerekçe) ve `history.md` sonuna yazılır. Kabul edilen test elle değiştirildiyse raporda açıkça belirtilir.
 
-Agent'ın eklediği test incelemede reddedilirse: test `agent/reports/rejected/` altına taşınır, yanına `...-gerekce.md` yazılır, `history.md` sonuna bir satır eklenir, `agent-report.md` ve `.json` içinde sonuç "insan incelemesinde reddedildi" yapılır. Ardından `mvnw verify` yeniden çalıştırılır; yoksa agent eski kapsam raporuna bakıp o satırları kapsanmış sanır.
+Agent'ın eklediği test incelemede reddedilirse: test `agent/reports/rejected/` altına `<Sınıf>AiGenTest-<yyyyMMdd-HHmmss>.java` adıyla taşınır (agent reddi bu addan tanır), yanına `...-gerekce.md` yazılır, `history.md` sonuna bir satır eklenir, `agent-report.md` ve `.json` içinde sonuç "insan incelemesinde reddedildi" yapılır. Ardından `mvnw verify` yeniden çalıştırılır; yoksa agent eski kapsam raporuna bakıp o satırları kapsanmış sanır.
+
+Test pipeline'ın açtığı PR'dan geldiyse aynı adımlar PR dalında yapılır ve PR birleştirilir. PR yalnızca kapatılırsa ret kaydı oluşmaz: agent aynı sınıfı yeniden deneyebilir.
 
 ## Güvenlik
 
@@ -151,17 +156,21 @@ node scripts/izlenebilirlik.mjs
 | Ayar | Varsayılan | Anlamı |
 |---|---|---|
 | `--max-targets N` | 3 | Hedef sınıf sayısı; hedef başına en fazla 3 istek (zayıf test düzeltmesiyle 4) |
+| `--retry-rejected` | — | Daha önce reddedilen sınıfları da hedef alır |
 | `--dry-run` | — | Gemini'yi çağırmaz |
 | `--ping` | — | Tek cümlelik istek gönderir, cevabı ve süresini yazar; proje kodu göndermez, tekrar denemez |
 | `GEMINI_API_KEY` | — | Gerçek çalıştırmada ve `--ping` için zorunlu |
-| `GEMINI_MODEL` | `gemini-3.8-flash` | Kararlı, ücretsiz katmanda kullanılabilen model |
-| `GEMINI_TIMEOUT_SECONDS` | 180 | Tek isteğin zaman aşımı (saniye) |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Ana model |
+| `GEMINI_FALLBACK_MODEL` | `gemini-3.1-flash-lite` | Yedek model |
+| `GEMINI_TIMEOUT_SECONDS` | 180 | Tek isteğin zaman aşımı (saniye); pipeline'da 90 |
 
-Zaman aşımında, 429 (kota) ve 5xx (sunucu) yanıtlarında 20 ve 60 saniye beklenerek en fazla 2 kez tekrar denenir. Yani hiç yanıt gelmezse bir hedef yaklaşık 10 dakika sürebilir. Diğer hatalar (ör. geçersiz anahtar) tekrar denenmez.
+Zaman aşımında, 429 (kota) ve 5xx (sunucu) yanıtlarında 20 ve 60 saniye beklenerek en fazla 2 kez tekrar denenir. Diğer hatalar (ör. geçersiz anahtar) tekrar denenmez.
 
-**Düşünme düzeyi:** `thinkingConfig.thinkingLevel = LOW`. `gemini-3.8-flash` için izin verilen en düşük düzey budur (varsayılan `medium`; `minimal` hata döndürür): [model sayfası](https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash).
+**Yedek model:** Ana model bu tekrarlardan sonra da 5xx veya zaman aşımı verirse (ya da bağlantı kurulamazsa) yedek modele geçilir ve çalıştırmanın sonuna kadar onda kalınır. Kotada (429) geçilmez. İki model de hiç yanıt vermezse bu yaklaşık 20 dakika sürebilir. Raporun **Model** satırı hangisinin kullanıldığını yazar, ör. `gemini-3.5-flash-lite yanıt vermedi, gemini-3.1-flash-lite (yedek)`. `--ping` yalnızca ana modeli dener.
 
-Çıkış kodu: `0` tamamlandı, `1` başlatılamadı (rapor veya anahtar yok) ya da `--ping` başarısız, `2` sondaki `mvnw verify` kaldı. Reddedilen test veya olası hata çıkış kodunu değiştirmez; rapora yazılır.
+**Düşünme düzeyi:** `thinkingConfig.thinkingLevel = LOW`. Ana ve yedek modelin varsayılanı `minimal`'dir; `LOW` ikisinde de ve `gemini-3.8-flash`'ta desteklenir: [düşünme düzeyleri](https://ai.google.dev/gemini-api/docs/thinking).
+
+Çıkış kodu: `0` tamamlandı; `1` hata (rapor veya anahtar yok, geçersiz anahtar/model, sondaki `mvnw verify` kaldı, `--ping` başarısız, beklenmeyen hata); `2` Gemini'ye ulaşılamadı. Reddedilen test veya olası hata çıkış kodunu değiştirmez; rapora yazılır.
 
 ## Raporlar
 
@@ -169,8 +178,8 @@ Zaman aşımında, 429 (kota) ve 5xx (sunucu) yanıtlarında 20 ve 60 saniye bek
 |---|---|---|
 | `agent-report.md` | Son çalıştırma: özet, hedefler, denemeler, gönderilen dosyalar, kapsam önce → sonra | evet |
 | `agent-report.json` | Aynı veri, makine okunur (pipeline özeti için) | evet |
-| `history.md` | Kalıcı kayıt: her çalıştırma sona bir satır ekler | evet |
-| `rejected/` | Reddedilen test kodları, ayrılan metotlar ve insan kararının gerekçeleri | evet |
+| `history.md` | Kalıcı kayıt: her çalıştırma sona bir satır ekler. Pipeline'da test eklenmeyen çalıştırmanın satırı repoya girmez, artifact'te kalır | evet |
+| `rejected/` | Reddedilen test kodları, ayrılan metotlar, yarım kalan denemeler ve insan kararının gerekçeleri | evet |
 | `dry-run/` | Gönderilecek istemler | hayır |
 
 Maven'ın tam çıktıları `backend/target/ai-agent/*.log` dosyalarındadır.

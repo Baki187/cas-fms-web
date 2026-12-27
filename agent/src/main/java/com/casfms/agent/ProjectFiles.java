@@ -1,11 +1,14 @@
 package com.casfms.agent;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.Optional;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import com.casfms.agent.Coverage.ClassCoverage;
 
@@ -119,6 +122,26 @@ public final class ProjectFiles {
         return exists(test.path())
             ? Optional.of(test.className() + " zaten var (yeniden üretmek için dosyayı silin)")
             : Optional.empty();
+    }
+
+    /**
+     * Sınıf için daha önce üretilen test reddedildiyse (veya OLASI HATA ise) atlama nedeni. Kayıt, rejected/ altındaki
+     * "Sınıf + AiGenTest-zaman.java" dosyasıdır; "-ayrilan" (sınıf eklendi) ve "-yarim" (karar verilmedi) ret sayılmaz.
+     */
+    public Optional<String> previousRejection(ClassCoverage target) {
+        Path folder = reports().resolve("rejected");
+        if (!Files.isDirectory(folder)) {
+            return Optional.empty();
+        }
+        Pattern record = Pattern.compile(Pattern.quote(Target.of(target).className()) + "-\\d{8}-\\d{4,6}\\.java");
+        try (Stream<Path> files = Files.list(folder)) {
+            return files.map(file -> file.getFileName().toString())
+                .filter(name -> record.matcher(name).matches())
+                .max(Comparator.naturalOrder())
+                .map(name -> "önceki ret nedeniyle atlandı: rejected/" + name + " (yeniden denemek için --retry-rejected)");
+        } catch (IOException ex) {
+            throw new UncheckedIOException(ex);
+        }
     }
 
     /** Denenecek testi yazar. {@link #keepTest} çağrılana kadar geçicidir. */

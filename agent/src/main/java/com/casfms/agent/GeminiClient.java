@@ -46,7 +46,7 @@ public final class GeminiClient implements LlmClient {
             throw new IllegalArgumentException("GEMINI_API_KEY geçersiz karakter içeriyor");
         }
         if (!model.matches("[A-Za-z0-9._-]+")) {
-            throw new IllegalArgumentException("GEMINI_MODEL geçersiz: yalnızca model kodu yazılmalı");
+            throw new IllegalArgumentException("Model adı geçersiz (GEMINI_MODEL, GEMINI_FALLBACK_MODEL): yalnızca model kodu yazılmalı");
         }
         this.baseUri = baseUri;
         this.apiKey = apiKey;
@@ -63,7 +63,7 @@ public final class GeminiClient implements LlmClient {
             progress.accept("Gemini'ye istek gönderildi (" + kilobytes(body) + " KB)");
             long start = System.nanoTime();
             String problem;
-            boolean temporary = true;
+            Problem kind = Problem.UNAVAILABLE;
             try {
                 HttpResponse<String> response = send(body);
                 int status = response.statusCode();
@@ -71,14 +71,14 @@ public final class GeminiClient implements LlmClient {
                     progress.accept("yanıt alındı (" + (System.nanoTime() - start) / 1_000_000_000 + " sn)");
                     return text(response.body());
                 }
-                temporary = status == 429 || status >= 500;
+                kind = status == 429 ? Problem.QUOTA : status >= 500 ? Problem.UNAVAILABLE : Problem.REFUSED;
                 problem = "Gemini HTTP " + status + (status == 429 ? " (kota aşıldı)" : "") + ": "
                     + errorMessage(response.body());
             } catch (TimeoutException ex) {
                 problem = ex.getMessage();
             }
-            if (!temporary || attempt == backoff.size()) {
-                throw new LlmException(problem + (attempt > 0 ? " [" + (attempt + 1) + " deneme yapıldı]" : ""));
+            if (kind == Problem.REFUSED || attempt == backoff.size()) {
+                throw new LlmException(kind, problem + (attempt > 0 ? " [" + (attempt + 1) + " deneme yapıldı]" : ""));
             }
             Duration wait = backoff.get(attempt);
             progress.accept(problem);
@@ -113,7 +113,7 @@ public final class GeminiClient implements LlmClient {
                 throw new TimeoutException("Gemini'ye bağlantı kurulamadı (bağlantı zaman aşımı)");
             }
             String reason = ex.getCause() instanceof IOException io ? io.getClass().getSimpleName() : "beklenmeyen hata";
-            throw new LlmException("Gemini'ye bağlanılamadı: " + reason);
+            throw new LlmException(Problem.UNAVAILABLE, "Gemini'ye bağlanılamadı: " + reason);
         }
     }
 
@@ -125,7 +125,7 @@ public final class GeminiClient implements LlmClient {
             ObjectNode content = contents.addObject().put("role", message.fromModel() ? "model" : "user");
             content.putArray("parts").addObject().put("text", message.text());
         }
-        // gemini-3.8-flash düşünmeyi kapatmaya izin vermez, MINIMAL hata döndürür: en düşük düzey LOW (varsayılan MEDIUM).
+        // LOW, Gemini 3 ve sonrasının desteklediği ortak düzeydir (flash-lite varsayılanı MINIMAL; gemini-3.8-flash onu kabul etmez).
         // Gemini 3 öncesi modeller thinkingLevel alanını kabul etmez.
         if (model.matches("gemini-([3-9]|\\d{2,})\\D.*")) {
             root.putObject("generationConfig").putObject("thinkingConfig").put("thinkingLevel", "LOW");
@@ -138,16 +138,16 @@ public final class GeminiClient implements LlmClient {
         try {
             root = JSON.readTree(body);
         } catch (JsonProcessingException ex) {
-            throw new LlmException("Gemini yanıtı okunamadı (geçersiz JSON)");
+            throw new LlmException(Problem.BAD_REPLY, "Gemini yanıtı okunamadı (geçersiz JSON)");
         }
         JsonNode candidate = root.path("candidates").path(0);
         if (candidate.isMissingNode()) {
-            throw new LlmException("Gemini aday yanıt üretmedi: "
+            throw new LlmException(Problem.BAD_REPLY, "Gemini aday yanıt üretmedi: "
                 + root.path("promptFeedback").path("blockReason").asText("neden belirtilmedi"));
         }
         String finishReason = candidate.path("finishReason").asText("STOP");
         if (!finishReason.equals("STOP")) {
-            throw new LlmException("Gemini yanıtı tamamlanmadı: " + finishReason);
+            throw new LlmException(Problem.BAD_REPLY, "Gemini yanıtı tamamlanmadı: " + finishReason);
         }
         StringBuilder text = new StringBuilder();
         for (JsonNode part : candidate.path("content").path("parts")) {

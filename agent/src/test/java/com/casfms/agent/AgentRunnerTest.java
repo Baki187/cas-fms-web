@@ -38,9 +38,10 @@ class AgentRunnerTest {
     @Test
     @DisplayName("Seçenekler: varsayılan 3 hedef; geçersiz değer ve bilinmeyen seçenek reddedilir")
     void parsesOptions() throws UsageException {
-        assertEquals(new Options(3, false, false), Options.parse());
-        assertEquals(new Options(5, true, false), Options.parse("--max-targets", "5", "--dry-run"));
-        assertEquals(new Options(3, false, true), Options.parse("--ping"));
+        assertEquals(new Options(3, false, false, false), Options.parse());
+        assertEquals(new Options(5, true, false, false), Options.parse("--max-targets", "5", "--dry-run"));
+        assertEquals(new Options(3, false, true, false), Options.parse("--ping"));
+        assertEquals(new Options(2, false, false, true), Options.parse("--max-targets", "2", "--retry-rejected"));
         assertThrows(UsageException.class, () -> Options.parse("--ping", "--dry-run"));
         assertThrows(UsageException.class, () -> Options.parse("--max-targets", "0"));
         assertThrows(UsageException.class, () -> Options.parse("--max-targets"));
@@ -51,7 +52,7 @@ class AgentRunnerTest {
     @DisplayName("Kapsam raporu yoksa önce mvnw verify çalıştırılması istenir")
     void missingCoverageReport() {
         var error = assertThrows(UsageException.class,
-            () -> AgentRunner.run(new Options(3, true, false), new ProjectFiles(root), Map.of()));
+            () -> AgentRunner.run(new Options(3, true, false, false), new ProjectFiles(root), Map.of()));
         assertTrue(error.getMessage().contains("önce mvnw verify çalıştırın"));
     }
 
@@ -60,7 +61,7 @@ class AgentRunnerTest {
     void dryRunNeedsNoKey() throws Exception {
         createProject();
 
-        assertEquals(0, AgentRunner.run(new Options(3, true, false), new ProjectFiles(root), Map.of()));
+        assertEquals(0, AgentRunner.run(new Options(3, true, false, false), new ProjectFiles(root), Map.of()));
 
         assertTrue(Files.exists(root.resolve("agent/reports/dry-run/1-SampleService.md")));
         assertFalse(Files.exists(root.resolve("agent/reports/history.md")));
@@ -86,8 +87,22 @@ class AgentRunnerTest {
         }, "model-x"));
         assertEquals(1, sent.size());
         assertEquals(1, AgentRunner.ping((system, conversation) -> {
-            throw new LlmClient.LlmException("Gemini HTTP 400");
+            throw new LlmClient.LlmException(LlmClient.Problem.REFUSED, "Gemini HTTP 400");
         }, "model-x"));
+    }
+
+    @Test
+    @DisplayName("Daha önce reddedilen sınıf hedef seçilmez; --retry-rejected ile yeniden seçilir")
+    void rejectedClassIsSkipped() throws Exception {
+        createProject();
+        write(root, "agent/reports/rejected/SampleServiceAiGenTest-20261226-194341.java", "class X {}\n");
+        Path prompt = root.resolve("agent/reports/dry-run/1-SampleService.md");
+
+        assertEquals(0, AgentRunner.run(new Options(3, true, false, false), new ProjectFiles(root), Map.of()));
+        assertFalse(Files.exists(prompt));
+
+        assertEquals(0, AgentRunner.run(new Options(3, true, false, true), new ProjectFiles(root), Map.of()));
+        assertTrue(Files.exists(prompt));
     }
 
     @Test
@@ -95,6 +110,6 @@ class AgentRunnerTest {
     void realRunNeedsKey() throws Exception {
         createProject();
         assertThrows(UsageException.class,
-            () -> AgentRunner.run(new Options(3, false, false), new ProjectFiles(root), Map.of()));
+            () -> AgentRunner.run(new Options(3, false, false, false), new ProjectFiles(root), Map.of()));
     }
 }

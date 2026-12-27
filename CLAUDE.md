@@ -65,13 +65,16 @@ cd agent
 
 ## CI/CD pipeline
 `.github/workflows/pipeline.yml`, ayrıntı `docs/pipeline.md`. Altı job `needs` ile sırayla bağlıdır; biri kalırsa sonrakiler koşmaz:
-1. Derleme → 2. Unit (Surefire) → 3. Integration (yalnızca Failsafe + birleşik kapsam + kalite kapısı) → 4. E2E (Docker + Selenium) → 5. AI Agent (yer tutucu) → 6. Deploy (`ghcr.io/baki187/cas-fms-web`, etiketler `latest` ve commit SHA'sı)
-- Tetikleyici: `main`'e push, `main`'e pull request, elle çalıştırma. Deploy yalnızca `main`'e push'ta koşar; `packages: write` izni yalnızca onda.
+1. Derleme → 2. Unit (Surefire) → 3. Integration (yalnızca Failsafe + birleşik kapsam + kalite kapısı) → 4. E2E (Docker + Selenium) → 5. AI Agent (kendi testleri; `main`'de test üretimi + PR) → 6. Deploy (`ghcr.io/baki187/cas-fms-web`, etiketler `latest` ve commit SHA'sı)
+- Tetikleyici: `main`'e push, `main`'e pull request, elle çalıştırma. Deploy yalnızca `main`'e push'ta koşar; `packages: write` izni yalnızca onda; `contents`/`pull-requests: write` yalnızca 5. aşamada.
 - 3. aşama `verify` yerine pom'daki execution id'lerini çağırır (`integration-verisi`, `birlestir`, `birlesik-rapor`, `kalite-kapisi`): **id değişirse pipeline.yml de değişmeli.**
 - Özet tabloları `scripts/pipeline-ozet.mjs` rapor dosyalarından üretir; sayı elle yazılmaz.
 
 ## AI Agent
 Kapsanmamış kodu `jacoco.xml`'den bulur, testini Gemini'ye yazdırır, dener, geçeni ekler. Ayrıntı `docs/ai-agent.md`.
+- Pipeline'da yalnızca `main`'de (push, elle) çalışır, `--max-targets 2`; açık `ai-agent/...` PR'ı varken üretmez. Eklenen testler PR ile gelir, `main`'e doğrudan yazılmaz.
+- Çıkış kodu `0` tamam, `1` hata (aşama kırmızı), `2` Gemini'ye ulaşılamadı (uyarı, aşama geçer): **kod değişirse pipeline.yml de değişmeli.**
+- Modeller: `GEMINI_MODEL` (`gemini-3.5-flash-lite`), 5xx/zaman aşımında `GEMINI_FALLBACK_MODEL` (`gemini-3.1-flash-lite`). `rejected/` kaydı olan sınıf atlanır; `--retry-rejected` yeniden dener.
 - Üretilen testler: `backend/src/test/java/com/casfms/aigen/<alt paket>/<Sınıf>AiGenTest.java`, `@Tag("AI-AGENT")`, REQ etiketi yok. Bu pakete elle test yazılmaz.
 - LLM'e yalnızca hedef sınıf, eksik satır listesi, o sınıfın unit testi ve kullandığı DTO/entity/repository/record/enum/exception'ların imzaları (gövdesiz) gider. Yeni dosya türü göndermek için `ProjectFiles` izin listesi değişir: **önce sor.** Parola ve anahtarlar `SecretRedactor` ile gizlenir; testlere yeni demo parola eklenirse oradaki listeye de eklenir.
 - Anahtar yalnızca `GEMINI_API_KEY` ortam değişkeninde; log'a, rapora, dosyaya yazılmaz. Gerçek çalıştırmayı Baki yapar; Claude Code yalnızca `--dry-run` kullanır (`--ping` de gerçek istektir).

@@ -36,7 +36,7 @@ docker compose up --no-build                            # uygulama + PostgreSQL
 
 Belirli bir sürüm için `latest` yerine commit SHA'sı yazılır.
 
-**CI/CD:** GitHub Actions kullanılır: derleme → unit → integration ve kalite kapısı → E2E (Selenium) → AI Agent (eklenecek) → Docker imajı. Bir aşama kalırsa sonrakiler koşmaz. Çalışmalar deponun [**Actions** sekmesinde](https://github.com/Baki187/cas-fms-web/actions) görülür; ayrıntı: [docs/pipeline.md](docs/pipeline.md).
+**CI/CD:** GitHub Actions kullanılır: derleme → unit → integration ve kalite kapısı → E2E (Selenium) → AI Agent (kapsanmamış koda test yazar, insan incelemesi için PR açar) → Docker imajı. Bir aşama kalırsa sonrakiler koşmaz. Çalışmalar deponun [**Actions** sekmesinde](https://github.com/Baki187/cas-fms-web/actions) görülür; ayrıntı: [docs/pipeline.md](docs/pipeline.md).
 
 ## Proje hakkında
 
@@ -52,6 +52,7 @@ Proje, **Yazılım Doğrulama ve Geçerleme** dersi için geliştirilmektedir. A
 | Frontend | React, TypeScript, Vite, Tailwind CSS, React Router |
 | Veritabanı | PostgreSQL 16 (yerelde Docker) |
 | Test | JUnit 5, Mockito, Spring Boot Test, JaCoCo, Selenium |
+| AI Agent | Java 21, Gemini API |
 | CI/CD | GitHub Actions |
 
 ## Geliştirici Kurulumu

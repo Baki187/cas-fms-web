@@ -14,7 +14,7 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-21"
 
 | Sınıf | Görevi |
 |---|---|
-| `AgentRunner` | Ana sınıf; seçenekler ve akış |
+| `AgentRunner` | Ana sınıf; seçenekler, akış ve çıkış kodları |
 | `JacocoXmlParser`, `Coverage` | Kapsam raporunu okur |
 | `TargetSelector` | Hedef sınıfları seçer |
 | `ProjectFiles` | Dosya erişimi; LLM'e gidebilecek dosyaların izin listesi |
@@ -22,6 +22,7 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-21"
 | `SignatureExtractor`, `JavaSource` | Hedefin kullandığı DTO, entity, repository, record, enum ve exception'ların imzalarını çıkarır |
 | `SecretRedactor` | Gönderilecek metindeki parola ve anahtarları gizler |
 | `GeminiClient` | Gemini REST çağrısı, zaman aşımı ve tekrar deneme |
+| `FallbackClient` | Ana model yanıt vermezse yedek modele geçer |
 | `CodeExtractor`, `CodeGuard` | Yanıttan kodu çıkarır, çalıştırmadan önce denetler |
 | `WeakTestCheck` | Geçen ama içerik doğrulamayan testi bulur |
 | `MethodSplitter` | Geçmeyen test metotlarını geçenlerden ayırır |

@@ -70,7 +70,7 @@ public final class TestGenerator {
                 reply = llm.generate(prompt.system(), conversation);
             } catch (LlmException ex) {
                 attempts.add(new Attempt(number, "Gemini hatası", ex.getMessage()));
-                return finish(target, Outcome.NO_REPLY, ex.getMessage(), test, lastCode, attempts, requests);
+                return finish(target, Outcome.of(ex.problem()), ex.getMessage(), test, lastCode, attempts, requests);
             }
 
             Optional<String> code = CodeExtractor.extract(reply, test.className());
@@ -184,7 +184,12 @@ public final class TestGenerator {
 
     private TargetResult finish(ClassCoverage target, Outcome outcome, String reason, Target test, String code,
                                 List<Attempt> attempts, List<Request> requests) throws IOException {
-        String rejectedFile = code == null ? null : files.saveRejected(test, code, timestamp);
+        // Karar verilmeden kesilen denemenin kodu ayrı ekle saklanır: ret kaydı sayılmaz, sınıf yine hedef olabilir
+        boolean unfinished = outcome == Outcome.NO_REPLY || outcome.stopsRun();
+        String saved = code != null || unfinished ? code
+            : "package " + test.packageName() + ";\n\n// " + reason + "\n"; // kod gelmese de ret kaydı kalsın
+        String rejectedFile = saved == null ? null
+            : files.saveRejected(test, saved, timestamp + (unfinished ? "-yarim" : ""));
         return new TargetResult(target, outcome, reason, null, rejectedFile, 0, List.of(), attempts, requests, List.of());
     }
 

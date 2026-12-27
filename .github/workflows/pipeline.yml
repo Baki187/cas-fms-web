@@ -7,13 +7,18 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch: # Actions sekmesindeki "Run workflow" butonu
+    inputs:
+      retry_rejected:
+        description: 'AI Agent: önceden reddedilen sınıfları yeniden dene'
+        type: boolean
+        default: false
 
 # Aynı dalda yeni çalışma başlayınca eskisi iptal edilir
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# Varsayılan izin yalnızca okuma; imaj yayınlama izni sadece deploy job'ında
+# Varsayılan izin yalnızca okuma; PR açma izni sadece ai-agent, imaj yayınlama izni sadece deploy job'ında
 permissions:
   contents: read
 
@@ -256,16 +261,202 @@ jobs:
     name: 5. AI Agent testleri
     needs: e2e
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 60
+    # Dal ve PR açma izni yalnızca bu job'da. main'e hiçbir adım yazmaz.
+    permissions:
+      contents: write
+      pull-requests: write
+
+    # Agent, test ekleyince tüm backend testlerini (mvnw verify) çalıştırır; onlar PostgreSQL ister
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: casfms_test
+          POSTGRES_USER: casfms
+          POSTGRES_PASSWORD: casfms
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U casfms -d casfms_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      TEST_DB_URL: jdbc:postgresql://localhost:5432/casfms_test
+      DB_USERNAME: casfms
+      DB_PASSWORD: casfms
+
     steps:
-      # Yer tutucu: sonraki görevde agent/ modülü burada çalışacak
-      - name: Yer tutucu
+      # persist-credentials: yazma yetkili anahtar diske yazılmaz, üretilen test kodu onu göremez
+      - name: Kodu çek
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Java 21 kurulumu
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # Her olayda çalışır. Kalan test aşamayı kırmızı yapar.
+      - name: Agent'ın kendi testleri ve jar
+        working-directory: agent
+        run: ./mvnw -B package
+
+      # Buradan sonrası yalnızca main'de: pull request'lerde (fork dahil) agent çalışmaz, anahtar hiç kullanılmaz
+      - name: Agent çalışmalı mı
+        id: kontrol
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          # Fork'tan açılan PR'lar sayılmaz: dışarıdan biri aynı dal adıyla agent'ı durduramasın
+          acik=$(gh pr list --repo "$GITHUB_REPOSITORY" --base main --state open --limit 200 \
+            --json url,headRefName,isCrossRepository \
+            --jq 'map(select((.headRefName | startswith("ai-agent/")) and (.isCrossRepository | not))) | .[0].url // ""')
+          if [ -n "$acik" ]; then
+            echo "::notice title=AI Agent::açık PR var: $acik, önce incelenmeli"
+            echo "durum=acik-pr" >> "$GITHUB_OUTPUT"
+            echo "pr=$acik" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Agent PR'ının birleştirilmesi de main'e push'tur; hemen yeni PR üretip döngü oluşturmasın
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            birlesen=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" \
+              --jq 'map(select(.merged_at != null and (.head.ref | startswith("ai-agent/")))) | .[0].html_url // ""')
+            if [ -n "$birlesen" ]; then
+              echo "::notice title=AI Agent::bu push bir AI Agent PR'ının birleştirilmesi ($birlesen), yeni test üretilmedi"
+              echo "durum=agent-pr-birlesti" >> "$GITHUB_OUTPUT"
+              echo "pr=$birlesen" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          echo "durum=calis" >> "$GITHUB_OUTPUT"
+
+      - name: Birleşik kapsam raporunu indir (3. aşamadan)
+        if: steps.kontrol.outputs.durum == 'calis'
+        uses: actions/download-artifact@v8
+        with:
+          name: kapsam-raporu
+          path: backend/target/site/jacoco-merged
+
+      # Test eklenmeyen çalıştırmada PR açılmaz, ret kayıtları da repoya girmez.
+      # Aynı sınıflar yeniden denenmesin diye bu kayıtlar önbellekte taşınır.
+      - name: Önceki ret kayıtlarını al
+        if: steps.kontrol.outputs.durum == 'calis'
+        uses: actions/cache/restore@v6
+        with:
+          path: agent/target/onceki-retler
+          key: ai-agent-retler-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ai-agent-retler-
+
+      - name: Agent'ı çalıştır
+        id: agent
+        if: steps.kontrol.outputs.durum == 'calis'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_TIMEOUT_SECONDS: '90'
+          RETRY_REJECTED: ${{ inputs.retry_rejected }}
+        run: |
+          mkdir -p agent/target/onceki-retler agent/reports/rejected
+          for dosya in agent/target/onceki-retler/*.java; do
+            [ -e "$dosya" ] || continue
+            [ -e "agent/reports/rejected/$(basename "$dosya")" ] || cp "$dosya" agent/reports/rejected/
+          done
+          # Repodaki rapor önceki çalıştırmanındır; agent çökerse özet onu bu çalıştırma sanmasın
+          rm -f agent/reports/agent-report.md agent/reports/agent-report.json
+
+          secenekler=(--max-targets 2)
+          if [ "$RETRY_REJECTED" = true ]; then secenekler+=(--retry-rejected); fi
+          kod=0
+          java -jar agent/target/agent.jar "${secenekler[@]}" || kod=$?
+          echo "kod=$kod" >> "$GITHUB_OUTPUT"
+
+          # Çıkış kodları: AgentRunner. 0 tamam, 2 Gemini'ye ulaşılamadı, diğerleri hata
+          case "$kod" in
+            0) ;;
+            2) echo "::warning title=AI Agent::Gemini'ye ulaşılamadı (kota, sunucu hatası veya zaman aşımı); aşama geçti, ayrıntı özette" ;;
+            *) echo "::error title=AI Agent::Agent hata verdi (çıkış kodu $kod)"; exit "$kod" ;;
+          esac
+          echo "eklenen=$(jq -r '.addedTests' agent/reports/agent-report.json)" >> "$GITHUB_OUTPUT"
+
+      # Repoda olmayan ret kayıtları; PR adımından önce, çünkü o adım kayıtları kendi dalına commit'ler
+      - name: Ret kayıtlarını topla
+        id: retler
+        if: ${{ !cancelled() && steps.agent.outputs.kod != '' }}
+        run: |
+          rm -rf agent/target/onceki-retler
+          mkdir -p agent/target/onceki-retler
+          git ls-files -z --others --exclude-standard -- 'agent/reports/rejected/*.java' \
+            | xargs -0 -r cp -t agent/target/onceki-retler
+
+      - name: Ret kayıtlarını sakla
+        if: ${{ !cancelled() && steps.retler.outcome == 'success' }}
+        uses: actions/cache/save@v6
+        with:
+          path: agent/target/onceki-retler
+          key: ai-agent-retler-${{ github.run_id }}-${{ github.run_attempt }}
+
+      # GITHUB_TOKEN ile açılan PR yeni pipeline başlatmaz (GitHub kuralı): döngü oluşmaz
+      - name: Eklenen testler için PR aç
+        id: pr
+        if: steps.agent.outputs.eklenen > 0
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EKLENEN: ${{ steps.agent.outputs.eklenen }}
+        run: |
+          dal="ai-agent/$GITHUB_RUN_ID"
+          if [ "$GITHUB_RUN_ATTEMPT" -gt 1 ]; then dal="$dal-$GITHUB_RUN_ATTEMPT"; fi
+          baslik="AI Agent: $EKLENEN yeni test önerisi"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$dal"
+          git add -A -- backend/src/test/java/com/casfms/aigen agent/reports
+          git commit -m "$baslik"
+
           {
-            echo "## 5. AI Agent testleri"
-            echo ""
-            echo "AI Agent aşaması eklenecek"
-          } >> "$GITHUB_STEP_SUMMARY"
+            echo "> **İnsan incelemesi gerekli.** Testleri yapay zekâ yazdı. Beklenen değerleri ve test adlarını okumadan birleştirmeyin."
+            echo
+            awk '/^## /{yaz = ($0 == "## Özet")} yaz' agent/reports/agent-report.md
+            echo "Ayrıntı: \`agent/reports/agent-report.md\` (denemeler, uyarılar, Gemini'ye gönderilenler)."
+            echo
+            echo "- Agent bu testlerle \`mvnw verify\` çalıştırdı ve geçti. Bu PR pipeline'ı kendiliğinden başlatmaz; PR'ı kapatıp yeniden açarsanız başlar."
+            echo "- Birleştirdikten sonra \`node scripts/izlenebilirlik.mjs\` çalıştırılıp test sayıları yenilenir."
+            echo "- \`calc\` ve \`route\` testlerinin beklenen değerlerini Baki onaylar (test oracle kuralı)."
+            echo "- Bu PR açıkken agent yeni test üretmez."
+            echo
+            echo "[Pipeline çalışması]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"
+          } > "$RUNNER_TEMP/pr.md"
+
+          gh auth setup-git
+          git push "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/$dal"
+          url=$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$dal" --title "$baslik" --body-file "$RUNNER_TEMP/pr.md")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "::notice title=AI Agent::PR açıldı: $url"
+
+      - name: Özet tablo
+        if: ${{ !cancelled() }}
+        env:
+          AGENT_DURUM: ${{ steps.kontrol.outputs.durum }}
+          AGENT_KOD: ${{ steps.agent.outputs.kod }}
+          AGENT_PR: ${{ steps.pr.outputs.url || steps.kontrol.outputs.pr }}
+          AGENT_PR_SONUC: ${{ steps.pr.outcome }}
+        run: node scripts/pipeline-ozet.mjs ai-agent
+
+      - name: Agent raporunu yükle
+        if: ${{ !cancelled() && steps.agent.outputs.kod != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ai-agent-raporu
+          path: |
+            agent/reports/agent-report.md
+            agent/reports/agent-report.json
+            agent/reports/rejected/
 
   deploy:
     name: 6. Deploy (Docker imajı)

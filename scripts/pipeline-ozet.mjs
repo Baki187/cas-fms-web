@@ -1,5 +1,5 @@
 // Pipeline özet tabloları: test ve kapsam raporlarını okuyup GitHub'ın çalışma özetine Markdown tablo yazar.
-// Çalıştırma (repo kökünde, ek bağımlılık yok): node scripts/pipeline-ozet.mjs unit|integration|e2e
+// Çalıştırma (repo kökünde, ek bağımlılık yok): node scripts/pipeline-ozet.mjs unit|integration|e2e|ai-agent
 // Yerelde GITHUB_STEP_SUMMARY tanımlı olmadığı için tablo ekrana yazılır.
 import { appendFileSync, existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -9,8 +9,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const target = join(root, 'backend/target')
 
 // --- Test sonuçları: Surefire ve Failsafe'in sınıf başına yazdığı TEST-*.xml dosyaları ---
-function readTests(folder, include) {
-  const dir = join(target, folder)
+function readTests(folder, include, base = target) {
+  const dir = join(base, folder)
   const files = existsSync(dir) ? readdirSync(dir).filter(f => /^TEST-.*\.xml$/.test(f) && include(f)) : []
   const total = { tests: 0, failed: 0, skipped: 0, seconds: 0 }
   for (const file of files) {
@@ -77,6 +77,40 @@ function testTable(result) {
 
 const isE2E = file => file.includes('.e2e.')
 
+// --- AI Agent: agent-report.json'dan; durum bilgisi pipeline adımlarından ortam değişkeniyle gelir ---
+function agentLines() {
+  const { AGENT_DURUM: state, AGENT_KOD: code, AGENT_PR: pr, AGENT_PR_SONUC: prOutcome } = process.env
+  if (state === 'acik-pr') return [`Yeni test üretilmedi: açık PR var, önce incelenmeli: ${pr}`]
+  if (state === 'agent-pr-birlesti') return [`Yeni test üretilmedi: bu push bir AI Agent PR'ının birleştirilmesi (${pr}).`]
+  if (state !== 'calis') return ['Agent çalıştırılmadı: yalnızca `main` dalında (push veya elle) ve kendi testleri geçince çalışır.']
+
+  const result = {
+    0: '✅ Tamamlandı',
+    2: "⚠️ Gemini'ye ulaşılamadı (kota, sunucu hatası veya zaman aşımı); aşama yine de geçer",
+  }[code] ?? (code ? `❌ Hata (çıkış kodu ${code}), job loguna bakın` : '❌ Agent başlatılamadı, job loguna bakın')
+  const file = join(root, 'agent/reports/agent-report.json')
+  // Pipeline eski raporu agent'tan önce siler: dosya yoksa agent rapor yazamadan durmuştur
+  if (!code || !existsSync(file)) return [`**Sonuç:** ${result}`]
+
+  const report = JSON.parse(readFileSync(file, 'utf8'))
+  const number = value => '%' + value.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  const change = (before, after, key) => `${number(before[key])} → ${after ? number(after[key]) : 'ölçülemedi'}`
+  const row = (label, item) => `| ${label} | ${item.outcomeLabel ?? ''} | ${item.testCount} | ${item.separated} | `
+    + `${change(item.coverageBefore, item.coverageAfter, 'linePercent')} | ${change(item.coverageBefore, item.coverageAfter, 'branchPercent')} |`
+  const verify = { true: 'geçti', false: '❌ kaldı' }[report.verifyPassed] ?? 'test eklenmedi, atlandı'
+  const prText = pr || (prOutcome === 'failure' ? '❌ açılamadı, job loguna bakın' : 'açılmadı')
+  return [
+    `**Sonuç:** ${result}`, '',
+    '| Hedef | Sonuç | Eklenen metot | Ayrılan metot | Satır (önce → sonra) | Dal (önce → sonra) |',
+    '|---|---|---:|---:|---|---|',
+    ...report.targets.map(t => row(`\`${t.className.split('.').at(-1)}\``, { ...t, separated: t.separatedMethods.length })),
+    row('**Genel**', { ...report, testCount: report.addedTests, separated: report.separatedTests }), '',
+    `**Model:** ${report.model} · **\`mvnw verify\`:** ${verify} · **PR:** ${prText}`,
+    ...(report.skipped.length === 0 ? [] : ['', 'Atlanan sınıflar:', '',
+      ...report.skipped.map(s => `- \`${s.className}\`: ${s.reason}`)]),
+  ]
+}
+
 const stages = {
   unit: () => ['## 2. Unit testler', '', ...testTable(readTests('surefire-reports', () => true))],
   integration: () => {
@@ -91,11 +125,17 @@ const stages = {
     ]
   },
   e2e: () => ['## 4. E2E testler (Selenium)', '', ...testTable(readTests('failsafe-reports', isE2E))],
+  'ai-agent': () => [
+    '## 5. AI Agent testleri', '',
+    "Agent'ın kendi testleri:", '',
+    ...testTable(readTests('surefire-reports', () => true, join(root, 'agent/target'))), '',
+    ...agentLines(),
+  ],
 }
 
 const stage = stages[process.argv[2]]
 if (!stage) {
-  console.error('Kullanım: node scripts/pipeline-ozet.mjs unit|integration|e2e')
+  console.error('Kullanım: node scripts/pipeline-ozet.mjs unit|integration|e2e|ai-agent')
   process.exit(1)
 }
 const markdown = stage().join('\n') + '\n'
