@@ -2,13 +2,13 @@
 
 | | |
 |---|---|
-| Tarih | 2026-12-27 11:12 |
+| Tarih | 2026-12-27 12:32 |
 | Model | gemini-3.5-flash-lite |
 | Hedef sayısı | 2 |
-| Eklenen test | 5 (2 sınıf) |
+| Eklenen test | 3 (2 sınıf) |
 | Ayrılan test metodu | 0 |
-| Genel satır kapsamı | %98,23 → %98,56 |
-| Genel dal kapsamı | %93,67 → %94,51 |
+| Genel satır kapsamı | %98,56 → %98,69 |
+| Genel dal kapsamı | %94,51 → %94,94 |
 | `mvnw verify` | geçti |
 | Testsiz gereksinim | 0 |
 
@@ -16,37 +16,37 @@
 
 | Hedef | Sonuç | Deneme | Eklenen metot | Ayrılan metot | Satır | Dal |
 |---|---|---:|---:|---:|---|---|
-| `AircraftTypeService` | eklendi | 1 | 3 | 0 | %90,63 → %100,00 | %75,00 → %100,00 |
-| `AircraftService` | eklendi | 1 | 2 | 0 | %92,31 → %100,00 | %66,67 → %100,00 |
+| `MissionDashboardService` | eklendi | 1 | 2 | 0 | %100,00 → %100,00 | %66,67 → %100,00 |
+| `SessionService` | eklendi | 1 | 1 | 0 | %92,00 → %100,00 | %87,50 → %87,50 |
 
 ## Hedefler
 
-### com.casfms.service.AircraftTypeService
+### com.casfms.service.MissionDashboardService
 
 - Sonuç: **eklendi**
-- Test dosyası: `backend/src/test/java/com/casfms/aigen/service/AircraftTypeServiceAiGenTest.java` (3 test)
-- Satır kapsamı: %90,63 → %100,00; dal kapsamı: %75,00 → %100,00
+- Test dosyası: `backend/src/test/java/com/casfms/aigen/service/MissionDashboardServiceAiGenTest.java` (2 test)
+- Satır kapsamı: %100,00 → %100,00; dal kapsamı: %66,67 → %100,00
+- **Dikkat: Olası totoloji: pilotDashboardWhenApprovedMissionHasFuelCalculation. Beklenen değerlerin hepsi taklidin (mock) döndürdüğü değerden geliyor; test gerçek davranışı doğrulamıyor olabilir.**
 
 Önceki eksikler:
 
-- Hiç çalışmayan satırlar: 39, 49, 72
-- Satır 48: 2 daldan 1 tanesi kapsanmamış
-- Satır 71: 2 daldan 1 tanesi kapsanmamış
+- Satır 84: 2 daldan 1 tanesi kapsanmamış
+- Satır 85: 2 daldan 1 tanesi kapsanmamış
 
 Denemeler:
 
 1. geçti
 
-### com.casfms.service.AircraftService
+### com.casfms.service.SessionService
 
 - Sonuç: **eklendi**
-- Test dosyası: `backend/src/test/java/com/casfms/aigen/service/AircraftServiceAiGenTest.java` (2 test)
-- Satır kapsamı: %92,31 → %100,00; dal kapsamı: %66,67 → %100,00
+- Test dosyası: `backend/src/test/java/com/casfms/aigen/service/SessionServiceAiGenTest.java` (1 test)
+- Satır kapsamı: %92,00 → %100,00; dal kapsamı: %87,50 → %87,50
+- **Dikkat: dal kapsamı artmadı**
 
 Önceki eksikler:
 
-- Hiç çalışmayan satırlar: 48, 67
-- Satır 47: 2 daldan 1 tanesi kapsanmamış
+- Hiç çalışmayan satırlar: 70, 71
 - Satır 66: 2 daldan 1 tanesi kapsanmamış
 
 Denemeler:
@@ -59,39 +59,32 @@ Her istekte ayrıca sabit kural metni ve kapsanmamış satır listesi bulunur. G
 
 | Hedef | İstek | İçerik | Boyut (bayt) | Gizlenen değer |
 |---|---:|---|---:|---:|
-| AircraftTypeService | 1 | backend/src/main/java/com/casfms/service/AircraftTypeService.java | 3896 | 0 |
-| AircraftTypeService | 1 | backend/src/main/java/com/casfms/domain/AircraftType.java (yalnızca imza) | 384 | 0 |
-| AircraftTypeService | 1 | backend/src/main/java/com/casfms/domain/Hardpoint.java (yalnızca imza) | 285 | 0 |
-| AircraftTypeService | 1 | backend/src/main/java/com/casfms/dto/AircraftTypeRequest.java (yalnızca imza) | 244 | 0 |
-| AircraftTypeService | 1 | backend/src/main/java/com/casfms/dto/AircraftTypeResponse.java (yalnızca imza) | 316 | 0 |
-| AircraftTypeService | 1 | backend/src/main/java/com/casfms/exception/ConflictException.java (yalnızca imza) | 148 | 0 |
-| AircraftTypeService | 1 | backend/src/main/java/com/casfms/exception/NotFoundException.java (yalnızca imza) | 148 | 0 |
-| AircraftTypeService | 1 | backend/src/main/java/com/casfms/repository/AircraftRepository.java (yalnızca imza) | 386 | 0 |
-| AircraftTypeService | 1 | backend/src/main/java/com/casfms/repository/AircraftTypeRepository.java (yalnızca imza) | 229 | 0 |
-| AircraftTypeService | 1 | backend/src/main/java/com/casfms/repository/HardpointCompatibilityRepository.java (yalnızca imza) | 494 | 0 |
-| AircraftTypeService | 1 | backend/src/main/java/com/casfms/repository/HardpointRepository.java (yalnızca imza) | 432 | 0 |
-| AircraftTypeService | 1 | backend/src/main/java/com/casfms/repository/MissionLoadoutRepository.java (yalnızca imza) | 306 | 0 |
-| AircraftTypeService | 1 | **İstek toplamı** | 7268 | **0** |
-| AircraftService | 1 | backend/src/main/java/com/casfms/service/AircraftService.java | 3182 | 0 |
-| AircraftService | 1 | backend/src/main/java/com/casfms/domain/Aircraft.java (yalnızca imza) | 213 | 0 |
-| AircraftService | 1 | backend/src/main/java/com/casfms/domain/AircraftType.java (yalnızca imza) | 384 | 0 |
-| AircraftService | 1 | backend/src/main/java/com/casfms/domain/Squadron.java (yalnızca imza) | 166 | 0 |
-| AircraftService | 1 | backend/src/main/java/com/casfms/dto/AircraftRequest.java (yalnızca imza) | 125 | 0 |
-| AircraftService | 1 | backend/src/main/java/com/casfms/dto/AircraftResponse.java (yalnızca imza) | 271 | 0 |
-| AircraftService | 1 | backend/src/main/java/com/casfms/exception/ConflictException.java (yalnızca imza) | 148 | 0 |
-| AircraftService | 1 | backend/src/main/java/com/casfms/exception/NotFoundException.java (yalnızca imza) | 148 | 0 |
-| AircraftService | 1 | backend/src/main/java/com/casfms/repository/AircraftRepository.java (yalnızca imza) | 386 | 0 |
-| AircraftService | 1 | backend/src/main/java/com/casfms/repository/AircraftTypeRepository.java (yalnızca imza) | 229 | 0 |
-| AircraftService | 1 | backend/src/main/java/com/casfms/repository/MissionRepository.java (yalnızca imza) | 854 | 0 |
-| AircraftService | 1 | backend/src/main/java/com/casfms/repository/SquadronRepository.java (yalnızca imza) | 208 | 0 |
-| AircraftService | 1 | **İstek toplamı** | 6314 | **0** |
+| MissionDashboardService | 1 | backend/src/main/java/com/casfms/service/MissionDashboardService.java | 4059 | 0 |
+| MissionDashboardService | 1 | backend/src/main/java/com/casfms/domain/FuelCalculation.java (yalnızca imza) | 701 | 0 |
+| MissionDashboardService | 1 | backend/src/main/java/com/casfms/domain/Mission.java (yalnızca imza) | 751 | 0 |
+| MissionDashboardService | 1 | backend/src/main/java/com/casfms/domain/MissionReview.java (yalnızca imza) | 274 | 0 |
+| MissionDashboardService | 1 | backend/src/main/java/com/casfms/domain/MissionStatus.java (yalnızca imza) | 122 | 0 |
+| MissionDashboardService | 1 | backend/src/main/java/com/casfms/domain/ReviewDecision.java (yalnızca imza) | 90 | 0 |
+| MissionDashboardService | 1 | backend/src/main/java/com/casfms/dto/MissionSummaryResponse.java (yalnızca imza) | 298 | 0 |
+| MissionDashboardService | 1 | backend/src/main/java/com/casfms/dto/PilotDashboardResponse.java (yalnızca imza) | 301 | 0 |
+| MissionDashboardService | 1 | backend/src/main/java/com/casfms/dto/PlannerDashboardResponse.java (yalnızca imza) | 486 | 0 |
+| MissionDashboardService | 1 | backend/src/main/java/com/casfms/repository/FuelCalculationRepository.java (yalnızca imza) | 589 | 0 |
+| MissionDashboardService | 1 | backend/src/main/java/com/casfms/repository/MissionRepository.java (yalnızca imza) | 854 | 0 |
+| MissionDashboardService | 1 | backend/src/main/java/com/casfms/repository/MissionReviewRepository.java (yalnızca imza) | 491 | 0 |
+| MissionDashboardService | 1 | backend/src/test/java/com/casfms/service/MissionDashboardServiceTest.java | 3644 | 0 |
+| MissionDashboardService | 1 | **İstek toplamı** | 12660 | **0** |
+| SessionService | 1 | backend/src/main/java/com/casfms/service/SessionService.java | 3125 | 0 |
+| SessionService | 1 | backend/src/main/java/com/casfms/domain/Role.java (yalnızca imza) | 87 | 0 |
+| SessionService | 1 | backend/src/main/java/com/casfms/domain/User.java (yalnızca imza) | 276 | 0 |
+| SessionService | 1 | backend/src/main/java/com/casfms/repository/UserRepository.java (yalnızca imza) | 547 | 0 |
+| SessionService | 1 | **İstek toplamı** | 4035 | **0** |
 
 ## Paketlere göre kapsam (önce → sonra)
 
 | Paket | Satır | Dal |
 |---|---|---|
 | com.casfms.calc | %100,00 → %100,00 | %97,50 → %97,50 |
-| com.casfms.service | %98,17 → %98,68 | %94,93 → %96,28 |
+| com.casfms.service | %98,68 → %98,88 | %96,28 → %96,96 |
 | com.casfms.repository | %100,00 → %100,00 | %100,00 → %100,00 |
 | com.casfms.exception | %97,22 → %97,22 | %71,43 → %71,43 |
 | com.casfms.controller | %94,49 → %94,49 | %50,00 → %50,00 |
@@ -104,3 +97,4 @@ Her istekte ayrıca sabit kural metni ve kapsanmamış satır listesi bulunur. G
 - `com.casfms.exception.GlobalExceptionHandler`: GlobalExceptionHandlerAiGenTest zaten var (yeniden üretmek için dosyayı silin)
 - `com.casfms.weather.HttpWeatherClient`: önceki ret nedeniyle atlandı: rejected/HttpWeatherClientAiGenTest-20261226-194341.java (yeniden denemek için --retry-rejected)
 - `com.casfms.route.GridPathFinder`: sınıf public değil, aigen paketinden erişilemez
+- `com.casfms.service.KneeboardPdfGenerator`: KneeboardPdfGeneratorAiGenTest zaten var (yeniden üretmek için dosyayı silin)
