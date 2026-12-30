@@ -1,67 +1,67 @@
 {
-  "date" : "2026-12-27 12:32",
+  "date" : "2026-12-30 15:33",
   "model" : "gemini-3.5-flash-lite",
   "targetCount" : 2,
   "addedTestClasses" : 2,
-  "addedTests" : 3,
+  "addedTests" : 2,
   "separatedTests" : 0,
   "possibleBugs" : 0,
   "verifyPassed" : true,
   "untestedRequirements" : 0,
   "coverageBefore" : {
-    "missedLines" : 22,
-    "coveredLines" : 1501,
-    "linePercent" : 98.56,
-    "missedBranches" : 26,
-    "coveredBranches" : 448,
-    "branchPercent" : 94.51
-  },
-  "coverageAfter" : {
     "missedLines" : 20,
     "coveredLines" : 1503,
     "linePercent" : 98.69,
-    "missedBranches" : 24,
-    "coveredBranches" : 450,
-    "branchPercent" : 94.94
+    "missedBranches" : 23,
+    "coveredBranches" : 451,
+    "branchPercent" : 95.15
+  },
+  "coverageAfter" : {
+    "missedLines" : 18,
+    "coveredLines" : 1505,
+    "linePercent" : 98.82,
+    "missedBranches" : 21,
+    "coveredBranches" : 453,
+    "branchPercent" : 95.57
   },
   "targets" : [ {
-    "className" : "com.casfms.service.MissionDashboardService",
+    "className" : "com.casfms.service.CalculationService",
     "outcome" : "ADDED",
     "outcomeLabel" : "eklendi",
     "reason" : "",
-    "testFile" : "backend/src/test/java/com/casfms/aigen/service/MissionDashboardServiceAiGenTest.java",
+    "testFile" : "backend/src/test/java/com/casfms/aigen/service/CalculationServiceAiGenTest.java",
     "rejectedFile" : null,
-    "testCount" : 2,
+    "testCount" : 1,
     "separatedMethods" : [ ],
-    "uncoveredLines" : [ ],
+    "uncoveredLines" : [ 164 ],
     "branchGaps" : [ {
-      "line" : 84,
-      "missed" : 1,
-      "total" : 2
-    }, {
-      "line" : 85,
+      "line" : 163,
       "missed" : 1,
       "total" : 2
     } ],
     "coverageBefore" : {
-      "missedLines" : 0,
-      "coveredLines" : 35,
-      "linePercent" : 100.0,
-      "missedBranches" : 2,
-      "coveredBranches" : 4,
-      "branchPercent" : 66.67
+      "missedLines" : 1,
+      "coveredLines" : 108,
+      "linePercent" : 99.08,
+      "missedBranches" : 1,
+      "coveredBranches" : 27,
+      "branchPercent" : 96.43
     },
     "coverageAfter" : {
       "missedLines" : 0,
-      "coveredLines" : 35,
+      "coveredLines" : 109,
       "linePercent" : 100.0,
       "missedBranches" : 0,
-      "coveredBranches" : 6,
+      "coveredBranches" : 28,
       "branchPercent" : 100.0
     },
-    "notes" : [ "Olası totoloji: pilotDashboardWhenApprovedMissionHasFuelCalculation. Beklenen değerlerin hepsi taklidin (mock) döndürdüğü değerden geliyor; test gerçek davranışı doğrulamıyor olabilir." ],
+    "notes" : [ ],
     "attempts" : [ {
       "number" : 1,
+      "result" : "test hata verdi",
+      "details" : "Test: weatherServiceReturnsNullFallsBackToStandardAtmosphere\njava.lang.NullPointerException: Cannot invoke \"com.casfms.domain.User.getServiceNumber()\" because the return value of \"com.casfms.domain.Mission.getPlanner()\" is null\n\tat com.casfms.service.MissionAccess.findOwned(MissionAccess.java:33)\n\tat com.casfms.service.CalculationService.calculate(CalculationService.java:88)\n\tat com.casfms.aigen.service.CalculationServiceAiGenTest.weatherServiceReturnsNullFallsBackToStandardAtmosphere(CalculationServiceAiGenTest.java:96)\n\tat java.base/java.lang.reflect.Method.invoke(Method.java:580)\n\tat java.base/java.util.ArrayList.forEach(ArrayList.java:1596)\n\tat java.base/java.util.ArrayList.forEach(ArrayList.java:1596)"
+    }, {
+      "number" : 2,
       "result" : "geçti",
       "details" : ""
     } ],
@@ -69,8 +69,40 @@
       "number" : 1,
       "redactedValues" : 0,
       "sent" : [ {
-        "name" : "backend/src/main/java/com/casfms/service/MissionDashboardService.java",
-        "bytes" : 4059,
+        "name" : "backend/src/main/java/com/casfms/service/CalculationService.java",
+        "bytes" : 12557,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/calc/AircraftPerformance.java (yalnızca imza)",
+        "bytes" : 187,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/calc/CalculationInput.java (yalnızca imza)",
+        "bytes" : 204,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/calc/CalculationResult.java (yalnızca imza)",
+        "bytes" : 341,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/calc/FeasibilityReason.java (yalnızca imza)",
+        "bytes" : 241,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/calc/Leg.java (yalnızca imza)",
+        "bytes" : 80,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/calc/LegPhase.java (yalnızca imza)",
+        "bytes" : 75,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/calc/StationLoad.java (yalnızca imza)",
+        "bytes" : 153,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/domain/AircraftType.java (yalnızca imza)",
+        "bytes" : 384,
         "redacted" : 0
       }, {
         "name" : "backend/src/main/java/com/casfms/domain/FuelCalculation.java (yalnızca imza)",
@@ -81,79 +113,271 @@
         "bytes" : 751,
         "redacted" : 0
       }, {
-        "name" : "backend/src/main/java/com/casfms/domain/MissionReview.java (yalnızca imza)",
-        "bytes" : 274,
+        "name" : "backend/src/main/java/com/casfms/domain/MissionLoadout.java (yalnızca imza)",
+        "bytes" : 217,
         "redacted" : 0
       }, {
-        "name" : "backend/src/main/java/com/casfms/domain/MissionStatus.java (yalnızca imza)",
-        "bytes" : 122,
+        "name" : "backend/src/main/java/com/casfms/domain/Timestamps.java (yalnızca imza)",
+        "bytes" : 105,
         "redacted" : 0
       }, {
-        "name" : "backend/src/main/java/com/casfms/domain/ReviewDecision.java (yalnızca imza)",
-        "bytes" : 90,
+        "name" : "backend/src/main/java/com/casfms/domain/Waypoint.java (yalnızca imza)",
+        "bytes" : 259,
         "redacted" : 0
       }, {
-        "name" : "backend/src/main/java/com/casfms/dto/MissionSummaryResponse.java (yalnızca imza)",
-        "bytes" : 298,
+        "name" : "backend/src/main/java/com/casfms/domain/WaypointType.java (yalnızca imza)",
+        "bytes" : 85,
         "redacted" : 0
       }, {
-        "name" : "backend/src/main/java/com/casfms/dto/PilotDashboardResponse.java (yalnızca imza)",
-        "bytes" : 301,
+        "name" : "backend/src/main/java/com/casfms/domain/WeatherSnapshot.java (yalnızca imza)",
+        "bytes" : 331,
         "redacted" : 0
       }, {
-        "name" : "backend/src/main/java/com/casfms/dto/PlannerDashboardResponse.java (yalnızca imza)",
-        "bytes" : 486,
+        "name" : "backend/src/main/java/com/casfms/dto/CalculationHistoryResponse.java (yalnızca imza)",
+        "bytes" : 318,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/dto/CalculationResponse.java (yalnızca imza)",
+        "bytes" : 829,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/dto/CalculationSummaryResponse.java (yalnızca imza)",
+        "bytes" : 383,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/dto/PageResponse.java (yalnızca imza)",
+        "bytes" : 194,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/dto/RouteLegView.java (yalnızca imza)",
+        "bytes" : 175,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/exception/BusinessRuleException.java (yalnızca imza)",
+        "bytes" : 160,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/exception/InvalidFieldException.java (yalnızca imza)",
+        "bytes" : 214,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/exception/NotFoundException.java (yalnızca imza)",
+        "bytes" : 148,
         "redacted" : 0
       }, {
         "name" : "backend/src/main/java/com/casfms/repository/FuelCalculationRepository.java (yalnızca imza)",
         "bytes" : 589,
         "redacted" : 0
       }, {
+        "name" : "backend/src/main/java/com/casfms/repository/HardpointCompatibilityRepository.java (yalnızca imza)",
+        "bytes" : 494,
+        "redacted" : 0
+      }, {
         "name" : "backend/src/main/java/com/casfms/repository/MissionRepository.java (yalnızca imza)",
         "bytes" : 854,
         "redacted" : 0
       }, {
-        "name" : "backend/src/main/java/com/casfms/repository/MissionReviewRepository.java (yalnızca imza)",
-        "bytes" : 491,
+        "name" : "backend/src/main/java/com/casfms/repository/WeatherSnapshotRepository.java (yalnızca imza)",
+        "bytes" : 143,
         "redacted" : 0
       }, {
-        "name" : "backend/src/test/java/com/casfms/service/MissionDashboardServiceTest.java",
-        "bytes" : 3644,
+        "name" : "backend/src/main/java/com/casfms/route/CircularZone.java (yalnızca imza)",
+        "bytes" : 98,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/route/GeoPoint.java (yalnızca imza)",
+        "bytes" : 80,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/route/RouteResult.java (yalnızca imza)",
+        "bytes" : 142,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/weather/WeatherData.java (yalnızca imza)",
+        "bytes" : 207,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/test/java/com/casfms/service/CalculationServiceTest.java",
+        "bytes" : 11208,
+        "redacted" : 0
+      } ]
+    }, {
+      "number" : 2,
+      "redactedValues" : 0,
+      "sent" : [ {
+        "name" : "backend/src/main/java/com/casfms/service/CalculationService.java",
+        "bytes" : 12557,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/calc/AircraftPerformance.java (yalnızca imza)",
+        "bytes" : 187,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/calc/CalculationInput.java (yalnızca imza)",
+        "bytes" : 204,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/calc/CalculationResult.java (yalnızca imza)",
+        "bytes" : 341,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/calc/FeasibilityReason.java (yalnızca imza)",
+        "bytes" : 241,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/calc/Leg.java (yalnızca imza)",
+        "bytes" : 80,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/calc/LegPhase.java (yalnızca imza)",
+        "bytes" : 75,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/calc/StationLoad.java (yalnızca imza)",
+        "bytes" : 153,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/domain/AircraftType.java (yalnızca imza)",
+        "bytes" : 384,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/domain/FuelCalculation.java (yalnızca imza)",
+        "bytes" : 701,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/domain/Mission.java (yalnızca imza)",
+        "bytes" : 751,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/domain/MissionLoadout.java (yalnızca imza)",
+        "bytes" : 217,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/domain/Timestamps.java (yalnızca imza)",
+        "bytes" : 105,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/domain/Waypoint.java (yalnızca imza)",
+        "bytes" : 259,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/domain/WaypointType.java (yalnızca imza)",
+        "bytes" : 85,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/domain/WeatherSnapshot.java (yalnızca imza)",
+        "bytes" : 331,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/dto/CalculationHistoryResponse.java (yalnızca imza)",
+        "bytes" : 318,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/dto/CalculationResponse.java (yalnızca imza)",
+        "bytes" : 829,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/dto/CalculationSummaryResponse.java (yalnızca imza)",
+        "bytes" : 383,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/dto/PageResponse.java (yalnızca imza)",
+        "bytes" : 194,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/dto/RouteLegView.java (yalnızca imza)",
+        "bytes" : 175,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/exception/BusinessRuleException.java (yalnızca imza)",
+        "bytes" : 160,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/exception/InvalidFieldException.java (yalnızca imza)",
+        "bytes" : 214,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/exception/NotFoundException.java (yalnızca imza)",
+        "bytes" : 148,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/repository/FuelCalculationRepository.java (yalnızca imza)",
+        "bytes" : 589,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/repository/HardpointCompatibilityRepository.java (yalnızca imza)",
+        "bytes" : 494,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/repository/MissionRepository.java (yalnızca imza)",
+        "bytes" : 854,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/repository/WeatherSnapshotRepository.java (yalnızca imza)",
+        "bytes" : 143,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/route/CircularZone.java (yalnızca imza)",
+        "bytes" : 98,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/route/GeoPoint.java (yalnızca imza)",
+        "bytes" : 80,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/route/RouteResult.java (yalnızca imza)",
+        "bytes" : 142,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/weather/WeatherData.java (yalnızca imza)",
+        "bytes" : 207,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/test/java/com/casfms/service/CalculationServiceTest.java",
+        "bytes" : 11208,
+        "redacted" : 0
+      }, {
+        "name" : "(modelin 1. yanıtı)",
+        "bytes" : 3925,
+        "redacted" : 0
+      }, {
+        "name" : "(1. denemenin hata çıktısı, kısaltılmış)",
+        "bytes" : 1186,
         "redacted" : 0
       } ]
     } ]
   }, {
-    "className" : "com.casfms.service.SessionService",
+    "className" : "com.casfms.service.HardpointService",
     "outcome" : "ADDED",
     "outcomeLabel" : "eklendi",
     "reason" : "",
-    "testFile" : "backend/src/test/java/com/casfms/aigen/service/SessionServiceAiGenTest.java",
+    "testFile" : "backend/src/test/java/com/casfms/aigen/service/HardpointServiceAiGenTest.java",
     "rejectedFile" : null,
     "testCount" : 1,
     "separatedMethods" : [ ],
-    "uncoveredLines" : [ 70, 71 ],
+    "uncoveredLines" : [ 72 ],
     "branchGaps" : [ {
-      "line" : 66,
+      "line" : 71,
       "missed" : 1,
       "total" : 2
     } ],
     "coverageBefore" : {
-      "missedLines" : 2,
-      "coveredLines" : 23,
-      "linePercent" : 92.0,
+      "missedLines" : 1,
+      "coveredLines" : 58,
+      "linePercent" : 98.31,
       "missedBranches" : 1,
-      "coveredBranches" : 7,
-      "branchPercent" : 87.5
+      "coveredBranches" : 17,
+      "branchPercent" : 94.44
     },
     "coverageAfter" : {
       "missedLines" : 0,
-      "coveredLines" : 25,
+      "coveredLines" : 59,
       "linePercent" : 100.0,
-      "missedBranches" : 1,
-      "coveredBranches" : 7,
-      "branchPercent" : 87.5
+      "missedBranches" : 0,
+      "coveredBranches" : 18,
+      "branchPercent" : 100.0
     },
-    "notes" : [ "dal kapsamı artmadı" ],
+    "notes" : [ ],
     "attempts" : [ {
       "number" : 1,
       "result" : "geçti",
@@ -163,20 +387,60 @@
       "number" : 1,
       "redactedValues" : 0,
       "sent" : [ {
-        "name" : "backend/src/main/java/com/casfms/service/SessionService.java",
-        "bytes" : 3125,
+        "name" : "backend/src/main/java/com/casfms/service/HardpointService.java",
+        "bytes" : 5617,
         "redacted" : 0
       }, {
-        "name" : "backend/src/main/java/com/casfms/domain/Role.java (yalnızca imza)",
-        "bytes" : 87,
+        "name" : "backend/src/main/java/com/casfms/domain/Hardpoint.java (yalnızca imza)",
+        "bytes" : 285,
         "redacted" : 0
       }, {
-        "name" : "backend/src/main/java/com/casfms/domain/User.java (yalnızca imza)",
-        "bytes" : 276,
+        "name" : "backend/src/main/java/com/casfms/domain/HardpointCompatibility.java (yalnızca imza)",
+        "bytes" : 204,
         "redacted" : 0
       }, {
-        "name" : "backend/src/main/java/com/casfms/repository/UserRepository.java (yalnızca imza)",
-        "bytes" : 547,
+        "name" : "backend/src/main/java/com/casfms/domain/Munition.java (yalnızca imza)",
+        "bytes" : 265,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/dto/HardpointRequest.java (yalnızca imza)",
+        "bytes" : 146,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/dto/HardpointResponse.java (yalnızca imza)",
+        "bytes" : 229,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/dto/MunitionResponse.java (yalnızca imza)",
+        "bytes" : 225,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/exception/ConflictException.java (yalnızca imza)",
+        "bytes" : 148,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/exception/NotFoundException.java (yalnızca imza)",
+        "bytes" : 148,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/repository/AircraftTypeRepository.java (yalnızca imza)",
+        "bytes" : 229,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/repository/HardpointCompatibilityRepository.java (yalnızca imza)",
+        "bytes" : 494,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/repository/HardpointRepository.java (yalnızca imza)",
+        "bytes" : 432,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/repository/MissionLoadoutRepository.java (yalnızca imza)",
+        "bytes" : 306,
+        "redacted" : 0
+      }, {
+        "name" : "backend/src/main/java/com/casfms/repository/MunitionRepository.java (yalnızca imza)",
+        "bytes" : 217,
         "redacted" : 0
       } ]
     } ]
@@ -193,5 +457,11 @@
   }, {
     "className" : "com.casfms.service.KneeboardPdfGenerator",
     "reason" : "KneeboardPdfGeneratorAiGenTest zaten var (yeniden üretmek için dosyayı silin)"
+  }, {
+    "className" : "com.casfms.controller.AuthController",
+    "reason" : "önceki ret nedeniyle atlandı: rejected/AuthControllerAiGenTest-20261227-132722.java (yeniden denemek için --retry-rejected)"
+  }, {
+    "className" : "com.casfms.domain.FuelCalculation",
+    "reason" : "önceki ret nedeniyle atlandı: rejected/FuelCalculationAiGenTest-20261227-132722.java (yeniden denemek için --retry-rejected)"
   } ]
 }

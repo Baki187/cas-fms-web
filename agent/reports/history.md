@@ -18,3 +18,4 @@ Her çalıştırma sona bir satır ekler; eski satırlar değiştirilmez.
 | 2026-12-27 11:12 | gemini-3.5-flash-lite | 2 | 5 (2 sınıf) | %98,23 → %98,56 | %93,67 → %94,51 |
 | 2026-12-27 12:32 | gemini-3.5-flash-lite | 2 | 3 (2 sınıf) | %98,56 → %98,69 | %94,51 → %94,94 |
 | 2026-12-27 | insan incelemesi (PR #3) | 2 | 0 (2 sınıf: MissionDashboardService kabul; SessionService zayıf, elle güçlendirildi ve SessionServiceTest'e elle 2 test yazıldı) | %98,69 → %98,69 | %94,94 → %95,15 |
+| 2026-12-30 15:33 | gemini-3.5-flash-lite | 2 | 2 (2 sınıf) | %98,69 → %98,82 | %95,15 → %95,57 |
