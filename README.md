@@ -38,6 +38,17 @@ Pipeline'ın yayınladığı imaj indirilir, bilgisayarda derleme yapılmaz:
 docker compose -f docker-compose.yml -f docker-compose.ghcr.yml up
 ```
 
+### Sorun çıkarsa
+
+| Belirti | Çözüm |
+|---|---|
+| `Cannot connect to the Docker daemon` veya `docker` komutu bulunamıyor | Docker Desktop açık değil. Açın ve sağ alttaki balina simgesi durulana kadar bekleyin. |
+| `port is already allocated` | 8080 veya 5433 portunu başka bir program kullanıyor. O programı kapatın ya da `docker ps` ile görünen eski konteynerleri durdurun. |
+| `bind: An attempt was made to access a socket in a way forbidden by its access permissions` | Windows bu portu kendine ayırmış (Hyper-V / WSL); `netsh interface ipv4 show excludedportrange protocol=tcp` listesinde görünür. **Bilgisayarı yeniden başlatmak** genellikle çözer. |
+| Sayfa açılıyor ama giriş yapılamıyor | Uygulama hâlâ başlıyor olabilir; terminalde `Started CasFmsApplication` satırını bekleyin. Parola `Test1234!` (büyük T, sonda ünlem). |
+| Harita gri veya boş | Harita karoları internetten gelir; bağlantıyı kontrol edin. Uygulamanın geri kalanı internetsiz çalışır. |
+| Baştan başlamak | `docker compose down -v` (veritabanı silinir; sonraki açılışta örnek verilerle yeniden kurulur). |
+
 ## Testleri çalıştırma
 
 Gerekenler: **JDK 21** ve **Docker Desktop**; E2E için ayrıca Google Chrome. Maven kurmak gerekmez (`mvnw.cmd` indirir). Her blok proje klasöründe başlar; JDK yolu farklıysa ilk satır düzeltilir.
